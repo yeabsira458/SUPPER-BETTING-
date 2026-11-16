@@ -158,7 +158,7 @@ func main() {
 
 	h.RegisterRoutes(r)
 
-	gameshttp.NewGamesHandler(engine).RegisterRoutes(r)
+	gameshttp.NewGamesHandler(engine, hub).RegisterRoutes(r)
 
 	addr := fmt.Sprintf(":%d", cfg.Service.Port)
 	if err := server.RunHTTP(ctx, addr, r, logger); err != nil {

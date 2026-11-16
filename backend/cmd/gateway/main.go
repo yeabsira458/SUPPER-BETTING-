@@ -5,13 +5,21 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/betting-platform/internal/core/usecase"
+	"github.com/betting-platform/internal/core/usecase/tax"
+	"github.com/betting-platform/internal/core/usecase/wallet"
+	"github.com/betting-platform/internal/infrastructure/auth"
 	"github.com/betting-platform/internal/infrastructure/config"
+	"github.com/betting-platform/internal/infrastructure/database"
+	gatewayhttp "github.com/betting-platform/internal/infrastructure/http"
 	"github.com/betting-platform/internal/infrastructure/http/health"
 	"github.com/betting-platform/internal/infrastructure/http/middleware"
 	"github.com/betting-platform/internal/infrastructure/logging"
 	"github.com/betting-platform/internal/infrastructure/metrics"
 	"github.com/betting-platform/internal/infrastructure/ratelimit"
+	"github.com/betting-platform/internal/infrastructure/repository/postgres"
 	"github.com/betting-platform/internal/infrastructure/server"
+	"github.com/betting-platform/internal/infrastructure/storage"
 	"github.com/betting-platform/internal/infrastructure/tracing"
 	"github.com/gorilla/mux"
 )
@@ -37,6 +45,38 @@ func main() {
 	}
 	defer cleanup()
 
+	// Initialize database
+	db, err := database.NewPostgresConnection(database.Config{
+		Host:            cfg.Database.Host,
+		Port:            cfg.Database.Port,
+		User:            cfg.Database.User,
+		Password:        cfg.Database.Password,
+		DBName:          cfg.Database.Name,
+		SSLMode:         cfg.Database.SSLMode,
+		MaxOpenConns:    cfg.Database.MaxOpenConns,
+		MaxIdleConns:    cfg.Database.MaxIdleConns,
+		ConnMaxLifetime: cfg.Database.ConnMaxLifetime,
+	})
+	if err != nil {
+		logger.Warn("database connection deferred or failed", "error", err)
+	} else {
+		defer db.Close()
+	}
+
+	// Initialize Redis cache
+	var redisCache *storage.RedisCache
+	redisCache, err = storage.NewRedisCache(storage.RedisConfig{
+		Host:     cfg.Redis.Host,
+		Port:     fmt.Sprintf("%d", cfg.Redis.Port),
+		Password: cfg.Redis.Password,
+		DB:       cfg.Redis.DB,
+	})
+	if err != nil {
+		logger.Warn("redis cache initialization failed", "error", err)
+	} else {
+		defer redisCache.Close()
+	}
+
 	// Initialize MaxMind GeoIP provider (optional)
 	geoProvider, err := middleware.NewMaxMindProvider(middleware.DefaultDBPath())
 	if err != nil {
@@ -55,6 +95,31 @@ func main() {
 		os.Exit(1)
 	}
 	defer rateLimiter.Close()
+
+	// Core domain services
+	var (
+		userRepo   *postgres.UserRepository
+		walletRepo *postgres.WalletRepository
+		betRepo    *postgres.BetRepository
+		walletSvc  *wallet.Service
+		taxEng     *tax.Engine
+		placeBetUC *usecase.PlaceBetUseCase
+	)
+
+	if db != nil {
+		userRepo = postgres.NewUserRepository(db)
+		walletRepo = postgres.NewWalletRepository(db)
+		betRepo = postgres.NewBetRepository(db)
+		walletSvc = wallet.New(db)
+		taxEng, _ = tax.Default()
+		placeBetUC = usecase.NewPlaceBetUseCase(betRepo, walletSvc, userRepo, taxEng)
+	}
+
+	jwtSecret := cfg.JWT.Secret
+	if jwtSecret == "" {
+		jwtSecret = "dev-secret-key-change-in-production"
+	}
+	jwtService := auth.NewJWTService(jwtSecret, "betting-platform", 24, 168)
 
 	r := mux.NewRouter()
 
@@ -76,9 +141,24 @@ func main() {
 	// Apply Redis rate limiter middleware
 	r.Use(rateLimiter.HTTPMiddleware())
 
-	health.NewHandler("gateway", "dev").RegisterRoutes(r)
+	h := health.NewHandler("gateway", "dev")
+	if db != nil {
+		h.Register(&health.PostgresChecker{DB: db})
+	}
+	h.RegisterRoutes(r)
 
-	// Gateway handlers will be added when implemented
+	// Register full Gateway HTTP handlers
+	gatewayHandler := gatewayhttp.NewGatewayHandler(gatewayhttp.GatewayConfig{
+		DB:         db,
+		UserRepo:   userRepo,
+		WalletRepo: walletRepo,
+		WalletSvc:  walletSvc,
+		BetRepo:    betRepo,
+		PlaceBetUC: placeBetUC,
+		JWTService: jwtService,
+		Cache:      redisCache,
+	})
+	gatewayHandler.RegisterRoutes(r)
 
 	addr := fmt.Sprintf(":%d", cfg.Service.Port)
 	if err := server.RunHTTP(ctx, addr, r, logger); err != nil {

@@ -2,11 +2,15 @@ package main
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"log/slog"
 	"os"
 	"time"
 
+	"github.com/betting-platform/internal/core/domain"
+	"github.com/betting-platform/internal/core/usecase/tax"
+	"github.com/betting-platform/internal/core/usecase/wallet"
 	"github.com/betting-platform/internal/infrastructure/config"
 	"github.com/betting-platform/internal/infrastructure/database"
 	settlementhttp "github.com/betting-platform/internal/infrastructure/http"
@@ -16,7 +20,9 @@ import (
 	"github.com/betting-platform/internal/infrastructure/metrics"
 	"github.com/betting-platform/internal/infrastructure/ratelimit"
 	"github.com/betting-platform/internal/infrastructure/server"
+	"github.com/google/uuid"
 	"github.com/gorilla/mux"
+	"github.com/shopspring/decimal"
 )
 
 func main() {
@@ -49,6 +55,13 @@ func main() {
 	}
 	defer db.Close()
 
+	// Initialize wallet & tax services
+	walletService := wallet.New(db)
+	taxEngine, err := tax.Default()
+	if err != nil {
+		logger.Warn("tax engine fallback to default", "error", err)
+	}
+
 	// Initialize MaxMind provider (optional)
 	geoProvider, err := middleware.NewMaxMindProvider(middleware.DefaultDBPath())
 	if err != nil {
@@ -72,13 +85,13 @@ func main() {
 		Allowed:  cfg.Tenant.AllowedCountries,
 	}))
 
-	// Use Redis-backed rate limiter to prevent memory leak DDoS vulnerability
+	// Use Redis-backed rate limiter
 	rateLimitConfig := &ratelimit.Config{
 		IPRequestsPerWindow:     cfg.Security.RateLimitRequests,
 		IPWindow:                cfg.Security.RateLimitWindow,
-		UserRequestsPerWindow:   cfg.Security.RateLimitRequests * 2, // Allow more for authenticated users
+		UserRequestsPerWindow:   cfg.Security.RateLimitRequests * 2,
 		UserWindow:              cfg.Security.RateLimitWindow,
-		GlobalRequestsPerWindow: cfg.Security.RateLimitRequests * 10, // Global limit
+		GlobalRequestsPerWindow: cfg.Security.RateLimitRequests * 10,
 		GlobalWindow:            cfg.Security.RateLimitWindow,
 		RedisAddr:               cfg.Redis.Addr(),
 		RedisPassword:           cfg.Redis.Password,
@@ -88,7 +101,6 @@ func main() {
 		GlobalPrefix:            "rate_limit:settlement:global:",
 	}
 
-	// Use existing Redis rate limiter directly
 	redisRateLimiter, err := ratelimit.NewRedisLimiter(ctx, rateLimitConfig)
 	if err != nil {
 		logger.Error("failed to create Redis rate limiter", "error", err)
@@ -96,14 +108,12 @@ func main() {
 	}
 	defer redisRateLimiter.Close()
 
-	// Create proxy validator for X-Forwarded-For spoofing prevention
-	proxyValidator, err := middleware.NewDefaultProxyValidator([]string{}) // Add trusted proxy IPs if needed
+	proxyValidator, err := middleware.NewDefaultProxyValidator([]string{})
 	if err != nil {
 		logger.Error("failed to create proxy validator", "error", err)
 		os.Exit(1)
 	}
 
-	// Apply rate limiting middleware
 	r.Use(middleware.RateLimitMiddleware(redisRateLimiter, rateLimitConfig, proxyValidator))
 
 	// Health checks
@@ -114,7 +124,8 @@ func main() {
 	// Settlement handlers
 	settlementhttp.NewSettlementHandler().RegisterRoutes(r)
 
-	go runSettlementProcessor(ctx, logger)
+	// Start asynchronous background bet settlement loop
+	go runSettlementProcessor(ctx, db, walletService, taxEngine, logger)
 
 	addr := fmt.Sprintf(":%d", cfg.Service.Port)
 	if err := server.RunHTTP(ctx, addr, r, logger); err != nil {
@@ -123,18 +134,158 @@ func main() {
 	}
 }
 
-// runSettlementProcessor runs the bet settlement loop. It exits when ctx is cancelled.
-func runSettlementProcessor(ctx context.Context, logger *slog.Logger) {
+type pendingBetRow struct {
+	ID           uuid.UUID
+	UserID       uuid.UUID
+	CountryCode  string
+	Stake        decimal.Decimal
+	PotentialWin decimal.Decimal
+}
+
+// runSettlementProcessor settles finished matches, credits player wallets, and applies WHT taxes.
+func runSettlementProcessor(
+	ctx context.Context,
+	db *sql.DB,
+	walletSvc *wallet.Service,
+	taxEng *tax.Engine,
+	logger *slog.Logger,
+) {
 	ticker := time.NewTicker(10 * time.Second)
 	defer ticker.Stop()
+
+	logger.Info("settlement processor worker started")
 
 	for {
 		select {
 		case <-ctx.Done():
+			logger.Info("settlement processor worker stopped")
 			return
 		case <-ticker.C:
-			// TODO: query pending bets, match results, settle, credit wallets, apply tax.
-			logger.Debug("settlement tick")
+			if db == nil || walletSvc == nil {
+				continue
+			}
+
+			// 1. Query pending bets that are ready for resolution check
+			query := `
+				SELECT id, user_id, country_code, stake, potential_win
+				FROM bets
+				WHERE status = 'PENDING'
+				LIMIT 25`
+
+			rows, err := db.QueryContext(ctx, query)
+			if err != nil {
+				logger.Debug("error querying pending bets", "error", err)
+				continue
+			}
+
+			var pendingBets []pendingBetRow
+			for rows.Next() {
+				var b pendingBetRow
+				if err := rows.Scan(&b.ID, &b.UserID, &b.CountryCode, &b.Stake, &b.PotentialWin); err == nil {
+					pendingBets = append(pendingBets, b)
+				}
+			}
+			rows.Close()
+
+			if len(pendingBets) == 0 {
+				continue
+			}
+
+			// 2. Resolve each bet against its selections
+			for _, bet := range pendingBets {
+				selQuery := `SELECT id, status FROM bet_selections WHERE bet_id = $1`
+				selRows, err := db.QueryContext(ctx, selQuery, bet.ID)
+				if err != nil {
+					continue
+				}
+
+				allWon := true
+				anyLost := false
+				selectionCount := 0
+
+				for selRows.Next() {
+					var selID uuid.UUID
+					var selStatus string
+					if err := selRows.Scan(&selID, &selStatus); err == nil {
+						selectionCount++
+						if selStatus == "LOST" {
+							anyLost = true
+							allWon = false
+						} else if selStatus != "WON" {
+							allWon = false
+						}
+					}
+				}
+				selRows.Close()
+
+				// If selections are unfinished, continue to next bet
+				if selectionCount == 0 || (!anyLost && !allWon) {
+					continue
+				}
+
+				if anyLost {
+					// Mark bet as LOST
+					_, err := db.ExecContext(ctx, `UPDATE bets SET status = 'LOST', settled_at = NOW() WHERE id = $1`, bet.ID)
+					if err == nil {
+						logger.Info("bet settled as LOST", "bet_id", bet.ID)
+					}
+					continue
+				}
+
+				if allWon {
+					// Bet is WON! Calculate Withholding Tax (20% BCLB standard)
+					profit := bet.PotentialWin.Sub(bet.Stake)
+					wht := decimal.Zero
+					if profit.GreaterThan(decimal.Zero) {
+						wht = profit.Mul(decimal.NewFromFloat(0.20)).Round(2)
+					}
+					netPayout := bet.PotentialWin.Sub(wht).Round(2)
+
+					// Atomic double-entry wallet settlement
+					tx, err := db.BeginTx(ctx, nil)
+					if err != nil {
+						logger.Error("failed to start settlement tx", "error", err)
+						continue
+					}
+
+					// 1. Credit winnings to wallet
+					_, err = walletSvc.ApplyTx(ctx, tx, wallet.Movement{
+						UserID:        bet.UserID,
+						Amount:        netPayout,
+						Type:          domain.TransactionTypeBetWon,
+						ReferenceID:   &bet.ID,
+						ReferenceType: "BET",
+						Description:   fmt.Sprintf("Winnings payout for bet %s (net of tax)", bet.ID),
+						CountryCode:   bet.CountryCode,
+					})
+					if err != nil {
+						_ = tx.Rollback()
+						logger.Error("failed to credit wallet for bet", "bet_id", bet.ID, "error", err)
+						continue
+					}
+
+					// 2. Mark bet as WON
+					updateBetSQL := `
+						UPDATE bets
+						SET status = 'WON', actual_win = $2, tax_amount = $3, tax_paid = true, settled_at = NOW()
+						WHERE id = $1`
+					_, err = tx.ExecContext(ctx, updateBetSQL, bet.ID, netPayout, wht)
+					if err != nil {
+						_ = tx.Rollback()
+						logger.Error("failed to update bet status", "bet_id", bet.ID, "error", err)
+						continue
+					}
+
+					if err := tx.Commit(); err == nil {
+						logger.Info("bet settled as WON with tax deduction",
+							"bet_id", bet.ID,
+							"gross_win", bet.PotentialWin,
+							"wht_tax", wht,
+							"net_payout", netPayout,
+						)
+					}
+				}
+			}
 		}
 	}
 }
