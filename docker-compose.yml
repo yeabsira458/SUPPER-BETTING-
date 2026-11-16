@@ -1,0 +1,45 @@
+version: '3.8'
+
+services:
+  # ─── Core Database ─────────────────────────────────────────────────────────
+  postgres:
+    image: postgres:15-alpine
+    container_name: betting_postgres
+    environment:
+      POSTGRES_USER: betting_user
+      POSTGRES_PASSWORD: betting_password
+      POSTGRES_DB: betting_platform
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U betting_user -d betting_platform"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ─── Cache / Session Store ──────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: betting_redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  # ─── Message Bus (JetStream enabled) ───────────────────────────────────────
+  nats:
+    image: nats:latest
+    container_name: betting_nats
+    command: ["-js", "-m", "8222"]
+    ports:
+      - "4222:4222"   # Client connections
+      - "8222:8222"   # HTTP monitoring dashboard
+
+volumes:
+  postgres_data:
+    driver: local

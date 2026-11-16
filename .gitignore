@@ -1,0 +1,41 @@
+# ── Environment ────────────────────────────────────────────────
+.env
+*.local
+
+# ── Go ─────────────────────────────────────────────────────────
+backend/bin/
+*.exe
+*.test
+*.out
+
+# ── Node / Frontend ────────────────────────────────────────────
+frontend/node_modules/
+frontend/build/
+frontend/dist/
+frontend/.cache/
+*.log
+npm-debug.log*
+
+# ── Python / ML Engine ─────────────────────────────────────────
+ml-engine/__pycache__/
+ml-engine/*.pyc
+ml-engine/.venv/
+ml-engine/venv/
+*.pkl
+*.joblib
+*.h5
+
+# ── Docker ─────────────────────────────────────────────────────
+postgres_data/
+
+# ── OS ─────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+
+# ── IDE ────────────────────────────────────────────────────────
+.idea/
+.vscode/
+*.swp
+
+# ── Prisma ─────────────────────────────────────────────────────
+generated/
