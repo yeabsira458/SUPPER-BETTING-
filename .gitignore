@@ -17,6 +17,8 @@ frontend/.cache/
 npm-debug.log*
 
 # ── Python / ML Engine ─────────────────────────────────────────
+__pycache__/
+*.pyc
 ml-engine/__pycache__/
 ml-engine/*.pyc
 ml-engine/.venv/

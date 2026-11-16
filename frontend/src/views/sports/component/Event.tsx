@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Box, Divider, IconButton, Stack, Typography, useMediaQuery } from '@mui/material';
+import { Box, Chip, Divider, IconButton, Stack, Typography, useMediaQuery } from '@mui/material';
 import { FormattedMessage } from 'react-intl';
 
 import moment from 'moment';
@@ -175,17 +175,33 @@ const Event = ({ event, activeSports, isLive }: EventProps) => {
             <Stack my={1} px={1}>
                 <Divider sx={{ py: 1 }} />
                 <Stack direction="row" alignItems="center" justifyContent="space-between">
-                    <Typography
-                        sx={{
-                            px: 1,
-                            fontWeight: '700',
-                            fontSize: '12px',
-                            lineHeight: '100%',
-                            color: '#84868a'
-                        }}
-                    >
-                        {moment(event.time * 1000).format('ddd, MMM DD, h:mm A')}
-                    </Typography>
+                    <Stack direction="row" alignItems="center" spacing={1}>
+                        <Typography
+                            sx={{
+                                px: 1,
+                                fontWeight: '700',
+                                fontSize: '12px',
+                                lineHeight: '100%',
+                                color: '#84868a'
+                            }}
+                        >
+                            {moment(event.time * 1000).format('ddd, MMM DD, h:mm A')}
+                        </Typography>
+                        {(event as any).badge_label && (
+                            <Chip
+                                label={(event as any).badge_label}
+                                size="small"
+                                sx={{
+                                    backgroundColor: 'rgba(16, 185, 129, 0.15)',
+                                    color: '#10b981',
+                                    fontWeight: 700,
+                                    fontSize: '10px',
+                                    height: '20px',
+                                    border: '1px solid rgba(16, 185, 129, 0.3)'
+                                }}
+                            />
+                        )}
+                    </Stack>
                     <IconButton onClick={eventsHandler}>
                         <Typography
                             sx={{
@@ -244,18 +260,33 @@ const Event = ({ event, activeSports, isLive }: EventProps) => {
                         }}
                     >
                         <Divider sx={{ flexGrow: 1 }} orientation="horizontal" />
-                        <Typography
-                            sx={{
-                                px: { xs: 0.5, sm: 5 },
-                                fontWeight: '700',
-                                fontSize: '12px',
-                                lineHeight: '100%',
-                                color: '#84868a'
-                            }}
-                        >
-                            {/* {name.name1 && <FormattedMessage id={name.name1} />} */}
-                            {moment(event.time * 1000).format('ddd, MMM DD, h:mm A')}
-                        </Typography>
+                        <Stack direction="row" alignItems="center" spacing={1} sx={{ px: { xs: 0.5, sm: 3 } }}>
+                            <Typography
+                                sx={{
+                                    fontWeight: '700',
+                                    fontSize: '12px',
+                                    lineHeight: '100%',
+                                    color: '#84868a'
+                                }}
+                            >
+                                {/* {name.name1 && <FormattedMessage id={name.name1} />} */}
+                                {moment(event.time * 1000).format('ddd, MMM DD, h:mm A')}
+                            </Typography>
+                            {(event as any).badge_label && (
+                                <Chip
+                                    label={(event as any).badge_label}
+                                    size="small"
+                                    sx={{
+                                        backgroundColor: 'rgba(16, 185, 129, 0.15)',
+                                        color: '#10b981',
+                                        fontWeight: 700,
+                                        fontSize: '11px',
+                                        height: '20px',
+                                        border: '1px solid rgba(16, 185, 129, 0.3)'
+                                    }}
+                                />
+                            )}
+                        </Stack>
                         <Divider sx={{ flexGrow: 1 }} orientation="horizontal" />
                     </Box>
                 </Box>

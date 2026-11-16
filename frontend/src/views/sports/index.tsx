@@ -110,8 +110,20 @@ const SportsPage = () => {
 
     const getLiveMatchesTimer = () => {
         Axios.get('/api/v1/odds/live')
-            .then(({ data }) => {
+            .then(async ({ data }) => {
                 if (data && data.matches && data.matches.length > 0) {
+                    let predictionsMap: Record<string, any> = {};
+                    try {
+                        const predResp = await Axios.get('/api/v1/predictions/ev');
+                        if (predResp.data?.predictions) {
+                            predResp.data.predictions.forEach((p: any) => {
+                                predictionsMap[p.event_id] = p;
+                            });
+                        }
+                    } catch {
+                        // ignore if predictions offline
+                    }
+
                     const formatted = [
                         {
                             SportId: 1,
@@ -120,14 +132,18 @@ const SportsPage = () => {
                                 {
                                     LeagueId: 101,
                                     LeagueName: 'English Premier League',
-                                    events: data.matches.map((m: any) => ({
-                                        id: m.id,
-                                        sport_id: 1,
-                                        home: m.home_team,
-                                        away: m.away_team,
-                                        time: m.start_time,
-                                        odds: m.odds || { home: m.home_odds, draw: m.draw_odds, away: m.away_odds }
-                                    }))
+                                    events: data.matches.map((m: any) => {
+                                        const pred = predictionsMap[m.id];
+                                        return {
+                                            id: m.id,
+                                            sport_id: 1,
+                                            home: m.home_team,
+                                            away: m.away_team,
+                                            time: m.start_time,
+                                            badge_label: pred?.badge_label || (m.best_bet_edge ? `+EV · ${(m.best_bet_edge * 100).toFixed(1)}%` : undefined),
+                                            odds: m.odds || { home: m.home_odds, draw: m.draw_odds, away: m.away_odds }
+                                        };
+                                    })
                                 }
                             ]
                         }
