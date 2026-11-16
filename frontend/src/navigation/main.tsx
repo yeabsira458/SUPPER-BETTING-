@@ -1,6 +1,6 @@
 import { FormattedMessage } from 'react-intl';
 import { SidebarItem } from 'ui-component';
-import { CasinoIcon, InplayIcon, SportsIcon, UpcomingIcon } from 'ui-component/SvgIcon';
+import { CasinoIcon, InplayIcon, SportsIcon, UpcomingIcon, VirtualsIcon } from 'ui-component/SvgIcon';
 
 interface DashboardMenuProps {
     id: string;
@@ -53,6 +53,18 @@ const dashboard: DashboardMenuProps = {
             icon: (
                 <SidebarItem index={2}>
                     <UpcomingIcon />
+                </SidebarItem>
+            ),
+            breadcrumbs: false
+        },
+        {
+            id: 'virtuals',
+            title: 'Virtual Sports',
+            type: 'item',
+            url: '/virtuals',
+            icon: (
+                <SidebarItem index={3}>
+                    <VirtualsIcon />
                 </SidebarItem>
             ),
             breadcrumbs: false

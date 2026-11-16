@@ -21,6 +21,7 @@ import (
 	"github.com/betting-platform/internal/infrastructure/server"
 	"github.com/betting-platform/internal/infrastructure/storage"
 	"github.com/betting-platform/internal/infrastructure/tracing"
+	"github.com/betting-platform/internal/virtualsports"
 	"github.com/gorilla/mux"
 )
 
@@ -147,16 +148,21 @@ func main() {
 	}
 	h.RegisterRoutes(r)
 
+	// Initialize Virtual Sports Engine (90-second Poisson cycle)
+	virtualEngine := virtualsports.NewVirtualEngine(nil, nil)
+	go virtualEngine.StartLoop(ctx)
+
 	// Register full Gateway HTTP handlers
 	gatewayHandler := gatewayhttp.NewGatewayHandler(gatewayhttp.GatewayConfig{
-		DB:         db,
-		UserRepo:   userRepo,
-		WalletRepo: walletRepo,
-		WalletSvc:  walletSvc,
-		BetRepo:    betRepo,
-		PlaceBetUC: placeBetUC,
-		JWTService: jwtService,
-		Cache:      redisCache,
+		DB:            db,
+		UserRepo:      userRepo,
+		WalletRepo:    walletRepo,
+		WalletSvc:     walletSvc,
+		BetRepo:       betRepo,
+		PlaceBetUC:    placeBetUC,
+		JWTService:    jwtService,
+		Cache:         redisCache,
+		VirtualEngine: virtualEngine,
 	})
 	gatewayHandler.RegisterRoutes(r)
 

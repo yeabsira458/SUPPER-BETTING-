@@ -7,6 +7,7 @@ const SportsPage = Loadable(lazy(() => import('views/sports')));
 const InplayPage = Loadable(lazy(() => import('views/sports/inplay')));
 const UpcomingPage = Loadable(lazy(() => import('views/sports/upcoming')));
 const EventsPage = Loadable(lazy(() => import('views/sports/events')));
+const VirtualsPage = Loadable(lazy(() => import('views/virtuals')));
 
 const MainRoutes = {
     path: '/',
@@ -47,6 +48,10 @@ const MainRoutes = {
         {
             path: '/events/:id',
             element: <EventsPage />
+        },
+        {
+            path: '/virtuals',
+            element: <VirtualsPage />
         }
     ]
 };

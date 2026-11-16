@@ -10,6 +10,9 @@ export const WS_ODDS_URL =
 export const WS_GAMES_URL =
     (typeof import.meta !== 'undefined' && (import.meta as any).env?.VITE_WS_GAMES_URL) ||
     'ws://localhost:8080/ws/games';
+export const WS_VIRTUALS_URL =
+    (typeof import.meta !== 'undefined' && (import.meta as any).env?.VITE_WS_VIRTUALS_URL) ||
+    'ws://localhost:8080/ws/virtuals';
 export const BASE_PATH = '';
 export const HOME_PATH = '/sports';
 

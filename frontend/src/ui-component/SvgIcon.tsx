@@ -232,3 +232,12 @@ export const StatusIcon = ({ status }: { status: string }) => {
     }
     return <Box sx={{ borderRadius: '2px', background: '#8697a2', width: '9px', height: '9px' }} />;
 };
+
+export const VirtualsIcon = () => (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path
+            d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM12 4C14.07 4 15.96 4.79 17.41 6.09L15.35 8.15C14.41 7.43 13.26 7 12 7C9.24 7 7 9.24 7 12C7 12.63 7.12 13.23 7.34 13.78L5.78 15.34C5.28 14.34 5 13.2 5 12C5 8.13 8.13 5 12 5V4ZM12 20C9.93 20 8.04 19.21 6.59 17.91L8.65 15.85C9.59 16.57 10.74 17 12 17C14.76 17 17 14.76 17 12C17 11.37 16.88 10.77 16.66 10.22L18.22 8.66C18.72 9.66 19 10.8 19 12C19 15.87 15.87 19 12 19V20ZM10 9V15L15 12L10 9Z"
+            fill="currentColor"
+        />
+    </svg>
+);

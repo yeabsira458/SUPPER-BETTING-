@@ -16,6 +16,7 @@ import (
 	"github.com/betting-platform/internal/infrastructure/http/middleware"
 	"github.com/betting-platform/internal/infrastructure/repository/postgres"
 	"github.com/betting-platform/internal/infrastructure/storage"
+	"github.com/betting-platform/internal/virtualsports"
 	"github.com/google/uuid"
 	"github.com/gorilla/mux"
 	"github.com/gorilla/websocket"
@@ -32,23 +33,25 @@ type GatewayConfig struct {
 	BetRepo     *postgres.BetRepository
 	PlaceBetUC  *usecase.PlaceBetUseCase
 	JWTService  *auth.JWTService
-	Cache       *storage.RedisCache
-	GamesEngine *games.CrashGameEngine
-	OddsEngine  *odds.OddsEngine
+	Cache         *storage.RedisCache
+	GamesEngine   *games.CrashGameEngine
+	OddsEngine    *odds.OddsEngine
+	VirtualEngine *virtualsports.VirtualEngine
 }
 
 // GatewayHandler handles all HTTP requests for the API gateway
 type GatewayHandler struct {
-	db          *sql.DB
-	userRepo    *postgres.UserRepository
-	walletRepo  *postgres.WalletRepository
-	walletSvc   *wallet.Service
-	betRepo     *postgres.BetRepository
-	placeBetUC  *usecase.PlaceBetUseCase
-	jwtSvc      *auth.JWTService
-	cache       *storage.RedisCache
-	gamesEngine *games.CrashGameEngine
-	oddsEngine  *odds.OddsEngine
+	db            *sql.DB
+	userRepo      *postgres.UserRepository
+	walletRepo    *postgres.WalletRepository
+	walletSvc     *wallet.Service
+	betRepo       *postgres.BetRepository
+	placeBetUC    *usecase.PlaceBetUseCase
+	jwtSvc        *auth.JWTService
+	cache         *storage.RedisCache
+	gamesEngine   *games.CrashGameEngine
+	oddsEngine    *odds.OddsEngine
+	virtualEngine *virtualsports.VirtualEngine
 }
 
 var upgrader = websocket.Upgrader{
@@ -61,16 +64,17 @@ var upgrader = websocket.Upgrader{
 
 func NewGatewayHandler(cfg GatewayConfig) *GatewayHandler {
 	return &GatewayHandler{
-		db:          cfg.DB,
-		userRepo:    cfg.UserRepo,
-		walletRepo:  cfg.WalletRepo,
-		walletSvc:   cfg.WalletSvc,
-		betRepo:     cfg.BetRepo,
-		placeBetUC:  cfg.PlaceBetUC,
-		jwtSvc:      cfg.JWTService,
-		cache:       cfg.Cache,
-		gamesEngine: cfg.GamesEngine,
-		oddsEngine:  cfg.OddsEngine,
+		db:            cfg.DB,
+		userRepo:      cfg.UserRepo,
+		walletRepo:    cfg.WalletRepo,
+		walletSvc:     cfg.WalletSvc,
+		betRepo:       cfg.BetRepo,
+		placeBetUC:    cfg.PlaceBetUC,
+		jwtSvc:        cfg.JWTService,
+		cache:         cfg.Cache,
+		gamesEngine:   cfg.GamesEngine,
+		oddsEngine:    cfg.OddsEngine,
+		virtualEngine: cfg.VirtualEngine,
 	}
 }
 
@@ -89,6 +93,11 @@ func (h *GatewayHandler) RegisterRoutes(r *mux.Router) {
 	// Odds routes (public)
 	api.HandleFunc("/odds/live", h.getLiveOddsHandler).Methods("GET")
 	api.HandleFunc("/odds/calculate", h.calculateOddsHandler).Methods("POST")
+
+	// Virtual Sports routes
+	api.HandleFunc("/virtuals/current", h.getVirtualCurrentHandler).Methods("GET")
+	api.HandleFunc("/virtuals/history", h.getVirtualHistoryHandler).Methods("GET")
+	r.HandleFunc("/ws/virtuals", h.handleVirtualWebSocket)
 
 	// Crash Games (public view)
 	api.HandleFunc("/games/crash/current", h.getCurrentGameHandler).Methods("GET")
@@ -659,6 +668,59 @@ func (h *GatewayHandler) handleWebSocket(w http.ResponseWriter, r *http.Request)
 		_, _, err := conn.ReadMessage()
 		if err != nil {
 			break
+		}
+	}
+}
+
+func (h *GatewayHandler) getVirtualCurrentHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	if h.virtualEngine != nil {
+		current := h.virtualEngine.GetCurrentMatch()
+		w.WriteHeader(http.StatusOK)
+		_ = json.NewEncoder(w).Encode(current)
+		return
+	}
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write([]byte(`{"phase":"BETTING","phase_time_remaining":45,"minute":0}`))
+}
+
+func (h *GatewayHandler) getVirtualHistoryHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	if h.virtualEngine != nil {
+		history := h.virtualEngine.GetHistory()
+		w.WriteHeader(http.StatusOK)
+		_ = json.NewEncoder(w).Encode(map[string]any{"matches": history})
+		return
+	}
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write([]byte(`{"matches":[]}`))
+}
+
+func (h *GatewayHandler) handleVirtualWebSocket(w http.ResponseWriter, r *http.Request) {
+	conn, err := upgrader.Upgrade(w, r, nil)
+	if err != nil {
+		http.Error(w, "WebSocket upgrade failed", http.StatusBadRequest)
+		return
+	}
+	defer conn.Close()
+
+	if h.virtualEngine != nil {
+		current := h.virtualEngine.GetCurrentMatch()
+		_ = conn.WriteJSON(current)
+	}
+
+	ticker := time.NewTicker(1 * time.Second)
+	defer ticker.Stop()
+
+	for {
+		select {
+		case <-ticker.C:
+			if h.virtualEngine != nil {
+				current := h.virtualEngine.GetCurrentMatch()
+				if err := conn.WriteJSON(current); err != nil {
+					return
+				}
+			}
 		}
 	}
 }
