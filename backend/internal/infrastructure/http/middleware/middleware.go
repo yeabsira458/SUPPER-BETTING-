@@ -97,8 +97,18 @@ func CORS(cfg config.SecurityConfig) func(http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			requestOrigin := r.Header.Get("Origin")
 			for _, allowed := range cfg.CORSAllowedOrigins {
+				if allowed == "*" {
+					if requestOrigin != "" {
+						w.Header().Set("Access-Control-Allow-Origin", requestOrigin)
+					} else {
+						w.Header().Set("Access-Control-Allow-Origin", "*")
+					}
+					w.Header().Set("Access-Control-Allow-Credentials", "true")
+					break
+				}
 				if requestOrigin == allowed {
 					w.Header().Set("Access-Control-Allow-Origin", requestOrigin)
+					w.Header().Set("Access-Control-Allow-Credentials", "true")
 					break
 				}
 			}

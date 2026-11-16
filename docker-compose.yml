@@ -6,15 +6,15 @@ services:
     image: postgres:15-alpine
     container_name: betting_postgres
     environment:
-      POSTGRES_USER: betting_user
-      POSTGRES_PASSWORD: betting_password
-      POSTGRES_DB: betting_platform
+      POSTGRES_USER: ${DB_USER:-betting_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-betting_password}
+      POSTGRES_DB: ${DB_NAME:-betting_platform}
     ports:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U betting_user -d betting_platform"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-betting_user} -d ${DB_NAME:-betting_platform}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -39,6 +39,59 @@ services:
     ports:
       - "4222:4222"   # Client connections
       - "8222:8222"   # HTTP monitoring dashboard
+
+  # ─── Core Go API Gateway & WebSockets ──────────────────────────────────────
+  gateway:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: betting_gateway
+    environment:
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_NAME=${DB_NAME:-betting_platform}
+      - DB_USER=${DB_USER:-betting_user}
+      - DB_PASSWORD=${DB_PASSWORD:-betting_password}
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - NATS_URL=nats://nats:4222
+      - SERVER_PORT=8080
+      - JWT_SECRET=${JWT_SECRET:-supper_bet_super_secure_jwt_secret_key_32_bytes}
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # ─── Python ML Predictive Worker ───────────────────────────────────────────
+  ml-engine:
+    build:
+      context: ./ml-engine
+      dockerfile: Dockerfile
+    container_name: betting_ml_engine
+    environment:
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_NAME=${DB_NAME:-betting_platform}
+      - DB_USER=${DB_USER:-betting_user}
+      - DB_PASSWORD=${DB_PASSWORD:-betting_password}
+      - THE_ODDS_API_KEY=${THE_ODDS_API_KEY:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # ─── React / TypeScript Frontend ───────────────────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: betting_frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - gateway
 
 volumes:
   postgres_data:
