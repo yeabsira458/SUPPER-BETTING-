@@ -25,7 +25,9 @@ import 'moment/locale/fr';
 import 'moment/locale/vi';
 import 'moment/locale/zh-cn';
 
-ReactDOM.render(
+const rootElement = document.getElementById('root');
+
+const appContent = (
     <Web3ReactProvider getLibrary={getLibrary}>
         <Provider store={store}>
             <PersistGate loading={null} persistor={persister}>
@@ -36,9 +38,15 @@ ReactDOM.render(
                 </ConfigProvider>
             </PersistGate>
         </Provider>
-    </Web3ReactProvider>,
-    document.getElementById('root')
+    </Web3ReactProvider>
 );
+
+if ((ReactDOM as any).createRoot) {
+    const root = (ReactDOM as any).createRoot(rootElement!);
+    root.render(appContent);
+} else {
+    ReactDOM.render(appContent, rootElement);
+}
 
 serviceWorker.unregister();
 reportWebVitals();

@@ -38,13 +38,17 @@ const auth = createSlice({
     initialState,
     reducers: {
         Login(state, action: any) {
-            const { balance, user, session } = action.payload!;
+            const payload = action.payload || {};
+            const user = payload.user || payload;
+            const token = payload.access_token || payload.session?.accessToken || payload.token || '';
+            const balanceVal = payload.balance?.balance ?? (typeof payload.balance === 'number' ? payload.balance : 1000);
+
             state.user = user;
-            state.token = session.accessToken;
-            state.balance = balance.balance;
-            state.balanceId = balance._id;
-            state.currency = balance.currency;
-            state.currencyId = balance.currency._id;
+            state.token = token;
+            state.balance = balanceVal;
+            state.balanceId = payload.balance?._id || user.id || 'default_wallet';
+            state.currency = payload.balance?.currency || payload.currency || initialCurrency;
+            state.currencyId = payload.balance?.currency?._id || user.currency || 'KES';
             state.isLoggedIn = true;
             state.isInitialized = true;
         },
@@ -54,16 +58,21 @@ const auth = createSlice({
         },
 
         UpdateBalance(state, action: any) {
-            state.balance = action.payload;
+            state.balance = typeof action.payload === 'number' ? action.payload : Number(action.payload) || state.balance;
         },
 
         UpdateBalances(state, action: any) {
-            const balance = action.payload!;
-            state.balance = balance.balance;
-            state.balanceId = balance._id;
-            state.currency = balance.currency;
-            state.currencyId = balance.currency._id;
-            state = { ...state };
+            const balance = action.payload || {};
+            if (typeof balance === 'number') {
+                state.balance = balance;
+            } else if (typeof balance.balance === 'number') {
+                state.balance = balance.balance;
+            } else if (balance.balance !== undefined) {
+                state.balance = Number(balance.balance) || 0;
+            }
+            if (balance.currency) {
+                state.currency = balance.currency;
+            }
         },
 
         SetCode(state, action: any) {

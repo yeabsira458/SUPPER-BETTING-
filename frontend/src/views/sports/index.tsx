@@ -109,31 +109,61 @@ const SportsPage = () => {
     };
 
     const getLiveMatchesTimer = () => {
-        Axios.post('api/v1/sports/lists', {})
+        Axios.get('/api/v1/odds/live')
             .then(({ data }) => {
-                const sportsList = data;
-                Axios.post('api/v2/sports/live-matches').then(({ data }) => {
-                    const sportsMatches = data;
-                    var sportsDt: any[] = [];
-                    for (let i = 0; i < sportsList.length; i++) {
-                        for (let j = 0; j < sportsMatches.length; j++) {
-                            if (sportsList[i].SportId === sportsMatches[j].events[0].sport_id) {
-                                const cIndex = sportsDt.findIndex(item => item.SportId === sportsMatches[j].events[0].sport_id)
-                                if (cIndex === -1) {
-                                    sportsDt.push({
-                                        ...sportsList[i],
-                                        leagues: [sportsMatches[j]],
-                                    })
-                                } else {
-                                    sportsDt[cIndex].leagues.push(sportsMatches[j])
+                if (data && data.matches && data.matches.length > 0) {
+                    const formatted = [
+                        {
+                            SportId: 1,
+                            SportName: 'Soccer',
+                            leagues: [
+                                {
+                                    LeagueId: 101,
+                                    LeagueName: 'English Premier League',
+                                    events: data.matches.map((m: any) => ({
+                                        id: m.id,
+                                        sport_id: 1,
+                                        home: m.home_team,
+                                        away: m.away_team,
+                                        time: m.start_time,
+                                        odds: m.odds || { home: m.home_odds, draw: m.draw_odds, away: m.away_odds }
+                                    }))
                                 }
-                            }
+                            ]
                         }
-                    }
-                    dispatch(setLiveMatches(sportsDt))
-                });
+                    ];
+                    dispatch(setLiveMatches(formatted));
+                }
             })
-    }
+            .catch(() => {
+                Axios.post('api/v1/sports/lists', {})
+                    .then(({ data }) => {
+                        const sportsList = data;
+                        Axios.post('api/v2/sports/live-matches').then(({ data }) => {
+                            const sportsMatches = data;
+                            var sportsDt: any[] = [];
+                            if (Array.isArray(sportsList) && Array.isArray(sportsMatches)) {
+                                for (let i = 0; i < sportsList.length; i++) {
+                                    for (let j = 0; j < sportsMatches.length; j++) {
+                                        if (sportsMatches[j]?.events?.[0]?.sport_id && sportsList[i].SportId === sportsMatches[j].events[0].sport_id) {
+                                            const cIndex = sportsDt.findIndex(item => item.SportId === sportsMatches[j].events[0].sport_id);
+                                            if (cIndex === -1) {
+                                                sportsDt.push({
+                                                    ...sportsList[i],
+                                                    leagues: [sportsMatches[j]],
+                                                });
+                                            } else {
+                                                sportsDt[cIndex].leagues.push(sportsMatches[j]);
+                                            }
+                                        }
+                                    }
+                                }
+                                dispatch(setLiveMatches(sportsDt));
+                            }
+                        }).catch(() => {});
+                    }).catch(() => {});
+            });
+    };
 
     const getSportsList = () => {
         setPageLoading(true);

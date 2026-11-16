@@ -3,8 +3,12 @@
     "version": "2.0.0",
     "private": true,
     "scripts": {
-        "start": "cross-env GENERATE_SOURCEMAP=false react-app-rewired start",
-        "build": "cross-env GENERATE_SOURCEMAP=false react-app-rewired build",
+        "dev": "vite",
+        "build": "vite build",
+        "preview": "vite preview",
+        "start": "vite",
+        "start:cra": "cross-env GENERATE_SOURCEMAP=false react-app-rewired start",
+        "build:cra": "cross-env GENERATE_SOURCEMAP=false react-app-rewired build",
         "test": "cross-env GENERATE_SOURCEMAP=false react-app-rewired test",
         "eject": "react-scripts eject"
     },
@@ -98,6 +102,8 @@
         ]
     },
     "devDependencies": {
+        "@vitejs/plugin-react": "^4.2.1",
+        "vite": "^5.1.4",
         "@babel/core": "^7.17.2",
         "@types/image-to-base64": "^2.1.0",
         "@types/jquery": "^3.5.14",

@@ -16,12 +16,19 @@ export const APIProvider = ({ children }: { children: React.ReactElement }) => {
     const resetPassword = (email: string) => console.log(email);
 
     const login = async (email: string, password: string, recaptcha: string | null) => {
-        const data = await axios.post('api/v2/users/signin', { email, password, recaptcha });
+        const data = await axios.post('/api/v1/auth/login', { identifier: email, password, recaptcha });
         return data;
     };
 
     const register = async (email: string, username: string, password: string, recaptcha: string) => {
-        const data = await axios.post('api/v2/users/signup', { rReferral: code, email, username, password, recaptcha });
+        const data = await axios.post('/api/v1/auth/register', {
+            rReferral: code,
+            email,
+            phone_number: username,
+            password,
+            full_name: username,
+            recaptcha
+        });
         return data;
     };
 
@@ -79,8 +86,12 @@ export const APIProvider = ({ children }: { children: React.ReactElement }) => {
     };
 
     const getBalances = async () => {
-        const res = await axios.post('api/v2/payments/get-balance', { userId });
-        return res;
+        try {
+            const res = await axios.get('/api/v1/users/me/wallet');
+            return res;
+        } catch (e) {
+            return axios.post('api/v2/payments/get-balance', { userId });
+        }
     };
 
     const getCurrency = async () => {
@@ -99,7 +110,7 @@ export const APIProvider = ({ children }: { children: React.ReactElement }) => {
     };
 
     const deposit = async () => {
-        const res = await axios.post('api/v2/payments/deposit', { userId, currencyId, balanceId });
+        const res = await axios.post('/api/v1/payments/deposit', { userId, currencyId, balanceId });
         return res;
     };
 
@@ -114,7 +125,7 @@ export const APIProvider = ({ children }: { children: React.ReactElement }) => {
     };
 
     const withdrawal = async (address: string, method: number, amount: number) => {
-        const res = await axios.post('api/v2/payments/withdrawal', { userId, currencyId, balanceId, address, method, amount });
+        const res = await axios.post('/api/v1/payments/withdraw', { userId, currencyId, balanceId, address, method, amount });
         return res;
     };
 
@@ -124,13 +135,32 @@ export const APIProvider = ({ children }: { children: React.ReactElement }) => {
     };
 
     const betSport = async (data: any, type: string, stake: number) => {
-        const res = await axios.post('api/v2/sports/bet', { data, type, stake, userId, currency: currencyId });
+        const idempotencyKey = 'bet_' + Date.now() + '_' + Math.random().toString(36).substring(2, 9);
+        const res = await axios.post(
+            '/api/v1/bets',
+            {
+                bet_type: (type || 'single').toUpperCase(),
+                stake: Number(stake),
+                selections: data,
+                userId,
+                currency: currencyId
+            },
+            {
+                headers: {
+                    'Idempotency-Key': idempotencyKey
+                }
+            }
+        );
         return res;
     };
 
     const getMybets = async (status: string) => {
-        const res = await axios.post('api/v2/sports/history', { status, userId });
-        return res;
+        try {
+            const res = await axios.get('/api/v1/bets/history');
+            return res;
+        } catch (e) {
+            return axios.post('api/v2/sports/history', { status, userId });
+        }
     };
 
     const getCasinoHistory = async (type: number, perPage: number) => {

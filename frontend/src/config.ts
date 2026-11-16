@@ -1,6 +1,15 @@
 import { ConfigProps } from 'types/config';
 
-export const BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:2020';
+export const BASE_URL =
+    (typeof process !== 'undefined' && process.env?.REACT_APP_API_URL) ||
+    (typeof import.meta !== 'undefined' && (import.meta as any).env?.VITE_API_URL) ||
+    'http://localhost:8080';
+export const WS_ODDS_URL =
+    (typeof import.meta !== 'undefined' && (import.meta as any).env?.VITE_WS_URL) ||
+    'ws://localhost:8080/ws/odds';
+export const WS_GAMES_URL =
+    (typeof import.meta !== 'undefined' && (import.meta as any).env?.VITE_WS_GAMES_URL) ||
+    'ws://localhost:8080/ws/games';
 export const BASE_PATH = '';
 export const HOME_PATH = '/sports';
 

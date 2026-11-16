@@ -12,7 +12,7 @@ axiosServices.interceptors.request.use(
         const state = store.getState() as any;
         const accessToken = state.auth.token;
         if (accessToken) {
-            config.headers.authorization = accessToken;
+            config.headers.authorization = accessToken.startsWith('Bearer ') ? accessToken : `Bearer ${accessToken}`;
         }
         return config;
     },
