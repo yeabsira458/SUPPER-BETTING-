@@ -1,0 +1,75 @@
+Part 1: How to Mentally Divide the Project (The 4 Layers)
+
+Think of the project as a pyramid with 4 clear layers:
+
+┌────────────────────────────────────────────────────────┐
+│ 1. THE STOREFRONT (frontend/ - React 18 + TS)         │
+│    What users see: Odds, Bet Slip, Games, Wallet UI    │
+└───────────────────────────▲────────────────────────────┘
+                            │ REST & WebSockets
+┌───────────────────────────▼────────────────────────────┐
+│ 2. THE BANK & TRAFFIC CONTROLLER (backend/ - Go)      │
+│    Gateway, Double-Entry Wallet Ledger, Rules, Payouts │
+└─────────────▲─────────────────────────────▲────────────┘
+              │                             │
+┌─────────────▼──────────────┐ ┌────────────▼────────────┐
+│ 3. THE INFRASTRUCTURE      │ │ 4. THE BRAIN (ml-engine)│
+│    PostgreSQL (Money/Bets) │ │    Python Worker        │
+│    Redis (Odds & Sessions) │ │    Calculates +EV picks │
+│    NATS (Live Event Bus)   │ │    and market edges     │
+└────────────────────────────┘ └─────────────────────────┘
+Layer 1: The Storefront (frontend/)
+Role: A single-page web app.
+Responsibilities:
+Let users log in and view live match odds.
+Manage the Betslip (calculating potential winnings as users select odds).
+Provide the Casino & Crash Canvas UI (the rising multiplier curve).
+Open the Wallet Drawer (Web2 deposit via M-Pesa / Card or Web3 via MetaMask / Phantom).
+Layer 2: The Core Financial Engine (backend/)
+Role: High-speed microservices written in Go (handles thousands of requests/sec with low latency).
+Responsibilities:
+Wallet Service: Acts as an immutable bank ledger. If a user stakes $10, it locks their row in PostgreSQL, checks their balance, and debits $10 atomically. No floating-point rounding errors.
+Betting Engine: Enforces business rules (e.g., minimum stake, liability caps, and a 3–6 second delay on live in-play bets to prevent courtsiding).
+Crash Game Hub: A provably fair loop that broadcasts ticks over WebSockets to 100k+ players simultaneously.
+Settlement & Tax Engine: Resolves outcomes when matches finish, pays winners, and automatically deducts Withholding Tax (WHT).
+Layer 3: The State & Database (Docker Containers)
+PostgreSQL 15: The permanent record (users, wallet balances, transaction audit log, settled bets).
+Redis 7: Ultra-fast temporary cache (live odds, user rate limiting, idempotency keys).
+NATS JetStream: The pub/sub message bus that lets services talk to each other without blocking.
+Layer 4: The Predictive Brain (ml-engine/)
+Role: A decoupled Python worker.
+Responsibilities:
+Pulls upcoming match lines every morning.
+Compares model predictions against bookmaker odds.
+When it detects a Positive Expected Value (+EV) opportunity (e.g., Bookmaker implied prob = 45%, Model prob = 56%), it flags it so a "+EV Value Pick" badge appears on the frontend.
+Part 2: Step-by-Step Milestones (What You Need to Do)
+
+To avoid feeling lost, tackle one isolated milestone at a time:
+
+Milestone	Focus	What Success Looks Like
+Step 1 (Done ✅)	Structure & Schema	Repository organized into backend/, frontend/, ml-engine/. SQL migrations and Docker configs prepared.
+Step 2 (Done ✅)	Backend Compilation	All Go microservices compile into native binaries; /health returns 200 OK.
+Step 3 (Current)	Frontend Build & Wiring	Upgrade frontend/ to Vite (removes outdated Webpack polyfills), point API calls (auth, wallet, bets) to http://localhost:8080.
+Step 4	Live Data & WebSockets	Connect the frontend betslip so placing a bet debits the Go wallet, and connect the WebSocket for live Crash games.
+Step 5	ML Pick Pipeline	Run ml-engine/worker.py to write sample predictions to the database and display badges on match cards.
+Step 6	Production Hardening	Run k6 load tests (in tests/k6/) to verify the engine handles high concurrency without double-spend bugs.
+Part 3: Where & How to Deploy It
+
+Because this is a real-time, high-concurrency platform with WebSockets and databases, here are the standard deployment architectures:
+
+Option A: Cost-Effective VPS (Best for Staging / Initial Launch)
+Provider: Hetzner, DigitalOcean, or Linode (Ubuntu 22.04 or 24.04, 8GB–16GB RAM, $20–$40/month).
+How it works:
+Frontend: Built into static HTML/JS (npm run build) and hosted on Cloudflare Pages or Vercel (free, ultra-fast CDN worldwide, automatic SSL).
+Backend & DB: Run via docker-compose.yml on your VPS using Docker.
+Domain & Proxy: Put Cloudflare in front of your domain for DDoS protection and WebSocket acceleration.
+Option B: Production Cloud (Scalable & Enterprise)
+Compute (Backend & ML Worker):
+AWS ECS (Fargate) or Google Cloud Run: Deploy containerized Go microservices and the Python worker without managing Linux servers manually.
+Databases:
+AWS RDS PostgreSQL (or Supabase / Neon) for managed database backups and point-in-time recovery.
+AWS ElastiCache Redis (or Upstash Redis) for managed caching and rate limiting.
+Frontend:
+Cloudflare Pages or AWS S3 + CloudFront.
+Security & Edge:
+Cloudflare Enterprise / Business: Provides Web Application Firewall (WAF), rate limiting against bot spam, and geo-blocking for regulated countries.
