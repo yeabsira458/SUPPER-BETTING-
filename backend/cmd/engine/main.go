@@ -245,7 +245,7 @@ func syncOddsFromProvider(
 					_ = cache.SetString(ctx, "odds:live", string(payload), 30*time.Second)
 				}
 				if bus != nil {
-					_ = bus.Publish("odds.updated", payload)
+					_ = bus.Publish(ctx, "odds.updated", payload)
 				}
 			}
 

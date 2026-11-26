@@ -265,7 +265,7 @@ func (e *VirtualEngine) advanceSimulationTick(match *VirtualMatchState) {
 	actions := []PitchAction{ActionPass, ActionAttack, ActionShot, ActionCorner, ActionSave}
 	match.LastAction = actions[e.rng.Intn(len(actions))]
 	match.Commentary = fmt.Sprintf("%d' [%s] %s in possession on the attack",
-		match.Minute, match.Possession, match.teamName(match.Possession))
+		match.Minute, match.Possession, e.teamName(match.Possession))
 }
 
 func (e *VirtualEngine) teamName(possession string) string {

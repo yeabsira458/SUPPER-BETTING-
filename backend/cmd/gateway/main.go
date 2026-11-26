@@ -37,12 +37,12 @@ func main() {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	// Initialize OpenTelemetry tracing
+	// Initialize OpenTelemetry tracing (optional — degrades gracefully)
 	tracerCfg := tracing.DefaultConfig("gateway")
 	cleanup, err := tracing.InitTracer(ctx, tracerCfg)
 	if err != nil {
-		logger.Error("failed to initialize tracer", "error", err)
-		os.Exit(1)
+		logger.Warn("tracing unavailable, continuing without telemetry", "error", err)
+		cleanup = func() {}
 	}
 	defer cleanup()
 
@@ -90,12 +90,14 @@ func main() {
 	rateLimiterConfig.RedisPassword = cfg.Redis.Password
 	rateLimiterConfig.RedisDB = cfg.Redis.DB
 
+	// Initialize Redis rate limiter (optional — falls back to no-op when Redis unavailable)
 	rateLimiter, err := ratelimit.NewRedisLimiter(ctx, rateLimiterConfig)
 	if err != nil {
-		logger.Error("failed to initialize Redis rate limiter", "error", err)
-		os.Exit(1)
+		logger.Warn("Redis rate limiter unavailable, running without rate limiting", "error", err)
+		rateLimiter = nil
+	} else {
+		defer rateLimiter.Close()
 	}
-	defer rateLimiter.Close()
 
 	// Core domain services
 	var (
@@ -140,7 +142,9 @@ func main() {
 	}))
 
 	// Apply Redis rate limiter middleware
-	r.Use(rateLimiter.HTTPMiddleware())
+	if rateLimiter != nil {
+		r.Use(rateLimiter.HTTPMiddleware())
+	}
 
 	h := health.NewHandler("gateway", "dev")
 	if db != nil {

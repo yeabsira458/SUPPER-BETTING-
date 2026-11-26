@@ -7,11 +7,6 @@ import (
 	"github.com/shopspring/decimal"
 )
 
-// GetGameState returns the current game state for public consumers
-func (e *CrashGameEngine) GetGameState() *GameState {
-	return e.getGameState()
-}
-
 // getGameState creates the current game state using atomic.Value for lock-free reads
 func (e *CrashGameEngine) getGameState() *GameState {
 	if state := e.latestState.Load(); state != nil {
