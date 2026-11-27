@@ -30,6 +30,7 @@ export type CustomizationProps = {
     locale: string;
     rtlLayout: boolean;
     onChangeLocale: (locale: string) => void;
+    onChangeNavType: (navType: PaletteMode) => void;
 };
 
 export enum ModeTypes {

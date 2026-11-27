@@ -1,4 +1,5 @@
-import { createContext, ReactNode } from 'react';
+import { createContext, ReactNode, useEffect } from 'react';
+import { PaletteMode } from '@mui/material';
 
 import defaultConfig from 'config';
 import useLocalStorage from 'hooks/useLocalStorage';
@@ -7,7 +8,8 @@ import { CustomizationProps } from 'types/config';
 
 const initialState: CustomizationProps = {
     ...defaultConfig,
-    onChangeLocale: () => {}
+    onChangeLocale: () => {},
+    onChangeNavType: () => {}
 };
 
 const ConfigContext = createContext(initialState);
@@ -28,6 +30,12 @@ function ConfigProvider({ children }: ConfigProviderProps) {
         rtlLayout: initialState.rtlLayout
     });
 
+    useEffect(() => {
+        if (typeof document !== 'undefined') {
+            document.documentElement.setAttribute('data-theme', config.navType || 'dark');
+        }
+    }, [config.navType]);
+
     const onChangeLocale = (locale: string) => {
         setConfig({
             ...config,
@@ -35,11 +43,19 @@ function ConfigProvider({ children }: ConfigProviderProps) {
         });
     };
 
+    const onChangeNavType = (navType: PaletteMode) => {
+        setConfig({
+            ...config,
+            navType
+        });
+    };
+
     return (
         <ConfigContext.Provider
             value={{
                 ...config,
-                onChangeLocale
+                onChangeLocale,
+                onChangeNavType
             }}
         >
             {children}

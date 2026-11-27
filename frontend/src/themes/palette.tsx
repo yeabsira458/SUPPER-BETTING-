@@ -12,30 +12,32 @@ const Palette = (navType: PaletteMode, presetColor: string) => {
             colors = defaultColor;
     }
 
+    const isDark = navType === 'dark';
+
     return createTheme({
         palette: {
             mode: navType,
             common: {
-                black: colors.darkPaper
+                black: '#0B0E14'
             },
             primary: {
-                light: navType === 'dark' ? colors.darkPrimaryLight : colors.primaryLight,
-                main: navType === 'dark' ? colors.darkPrimaryMain : colors.primaryMain,
-                dark: navType === 'dark' ? colors.darkPrimaryDark : colors.primaryDark,
-                200: navType === 'dark' ? colors.darkPrimary200 : colors.primary200,
-                800: navType === 'dark' ? colors.darkPrimary800 : colors.primary800
+                light: '#69F0AE',
+                main: isDark ? '#00E676' : '#00C853',
+                dark: '#00C853',
+                200: '#69F0AE',
+                800: '#00A844'
             },
             secondary: {
-                light: navType === 'dark' ? colors.darkSecondaryLight : colors.secondaryLight,
-                main: navType === 'dark' ? colors.darkSecondaryMain : colors.secondaryMain,
-                dark: navType === 'dark' ? colors.darkSecondaryDark : colors.secondaryDark,
-                200: navType === 'dark' ? colors.darkSecondary200 : colors.secondary200,
-                800: navType === 'dark' ? colors.darkSecondary800 : colors.secondary800
+                light: colors.darkSecondaryLight,
+                main: isDark ? '#FFB300' : '#D97706',
+                dark: '#F59E0B',
+                200: '#FDE68A',
+                800: '#B45309'
             },
             error: {
-                light: colors.errorLight,
-                main: colors.errorMain,
-                dark: colors.errorDark
+                light: '#FCA5A5',
+                main: '#EF4444',
+                dark: '#DC2626'
             },
             orange: {
                 light: colors.orangeLight,
@@ -43,41 +45,41 @@ const Palette = (navType: PaletteMode, presetColor: string) => {
                 dark: colors.orangeDark
             },
             warning: {
-                light: colors.warningLight,
-                main: colors.warningMain,
-                dark: colors.warningDark
+                light: '#FDE68A',
+                main: '#FFB300',
+                dark: '#D97706'
             },
             success: {
-                light: colors.successLight,
-                200: colors.success200,
-                main: colors.successMain,
-                dark: colors.successDark
+                light: '#86EFAC',
+                200: '#69F0AE',
+                main: '#22C55E',
+                dark: '#16A34A'
             },
             grey: {
-                50: colors.grey50,
-                100: colors.grey100,
-                500: navType === 'dark' ? colors.darkTextSecondary : colors.grey500,
-                600: navType === 'dark' ? colors.darkTextTitle : colors.grey900,
-                700: navType === 'dark' ? colors.darkTextPrimary : colors.grey700,
-                900: navType === 'dark' ? colors.darkTextPrimary : colors.grey900
+                50: '#F8FAFC',
+                100: '#F1F5F9',
+                500: isDark ? '#94A3B8' : '#64748B',
+                600: isDark ? '#94A3B8' : '#475569',
+                700: isDark ? '#F1F5F9' : '#334155',
+                900: isDark ? '#F1F5F9' : '#0F172A'
             },
             dark: {
-                light: colors.darkTextPrimary,
-                main: colors.darkLevel1,
-                dark: colors.darkLevel2,
-                800: colors.darkBackground,
-                900: colors.darkPaper
+                light: '#F1F5F9',
+                main: '#151A23',
+                dark: '#1E2532',
+                800: '#0B0E14',
+                900: '#0B0E14'
             },
             text: {
-                primary: navType === 'dark' ? colors.darkTextPrimary : colors.grey700,
-                secondary: navType === 'dark' ? colors.darkTextSecondary : colors.grey500,
-                dark: navType === 'dark' ? colors.darkTextPrimary : colors.grey900,
-                hint: colors.grey100
+                primary: isDark ? '#F1F5F9' : '#0F172A',
+                secondary: isDark ? '#94A3B8' : '#64748B',
+                dark: isDark ? '#F1F5F9' : '#0F172A',
+                hint: '#94A3B8'
             },
-            divider: navType === 'dark' ? colors.darkTextPrimary : colors.grey200,
+            divider: isDark ? '#262F3F' : '#E2E8F0',
             background: {
-                paper: navType === 'dark' ? colors.darkLevel2 : colors.paper,
-                default: navType === 'dark' ? colors.darkPaper : colors.paper
+                paper: isDark ? '#151A23' : '#FFFFFF',
+                default: isDark ? '#0B0E14' : '#F8FAFC'
             }
         }
     });

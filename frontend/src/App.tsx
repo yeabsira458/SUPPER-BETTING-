@@ -34,7 +34,7 @@ import {
 import { clusterApiUrl } from '@solana/web3.js';
 import Axios from 'utils/axios';
 
-require('@solana/wallet-adapter-react-ui/styles.css');
+import '@solana/wallet-adapter-react-ui/styles.css';
 
 const App = () => {
     const dispatch = useDispatch();

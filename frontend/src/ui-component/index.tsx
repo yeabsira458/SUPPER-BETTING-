@@ -449,69 +449,76 @@ export const OddWarraper = ({
             >
                 <Box
                     onClick={onClick}
-                    className={`arrow-${update}`}
+                    className={update ? `arrow-${update}` : ''}
                     sx={{
-                        background: config.dark2,
-                        borderRadius: '3px',
+                        background: 'var(--surface-card)',
+                        border: '1px solid var(--border-subtle)',
+                        borderRadius: '6px',
                         width: '100%',
                         display: 'flex',
                         justifyContent: 'space-between',
                         alignItems: 'center',
-                        minHeight: '2rem',
+                        minHeight: '2.25rem',
                         cursor: 'pointer',
                         position: 'relative',
-                        padding: '5px 20px',
-                        transition: 'transform 0.1s',
-                        boxShadow: config.boxShadow,
+                        padding: '6px 14px',
+                        transition: 'background-color 0.15s ease, border-color 0.15s ease, transform 0.1s',
                         '&:hover': {
-                            background: '#2196f309',
+                            background: 'var(--surface-tile-hover)',
+                            borderColor: 'var(--brand-primary)',
                             '& path': {
-                                fill: '#fff'
+                                fill: 'var(--text-primary)'
                             },
                             '& .odd-num': {
-                                color: '#fff'
+                                color: 'var(--text-primary)'
                             },
                             '& .odd-attr': {
-                                color: '#fff'
+                                color: 'var(--brand-primary)'
                             }
                         },
                         '& svg': {
                             width: '20px'
                         },
                         '&:active': {
-                            transform: 'scale(0.95)'
+                            transform: 'scale(0.96)'
                         },
                         '& .odd-attr': {
-                            fontWeight: '700',
+                            fontWeight: '600',
                             fontSize: '12px',
                             lineHeight: '100%',
-                            color: '#76C841',
+                            color: 'var(--text-secondary)',
                             mr: 0.5
                         },
                         '& .odd-num': {
                             fontWeight: '700',
                             fontSize: '14px',
                             lineHeight: '100%',
-                            color: '#fff'
+                            fontVariantNumeric: 'tabular-nums',
+                            color: 'var(--text-primary)'
                         },
                         ...(active && {
-                            background: config.grey2,
+                            background: 'var(--brand-primary)',
+                            borderColor: 'var(--brand-primary)',
                             '& path': {
-                                fill: '#fff'
+                                fill: '#0B0E14'
                             },
                             '& .odd-num': {
                                 fontWeight: '700',
-                                fontSize: '12px',
+                                fontSize: '14px',
                                 lineHeight: '100%',
-                                color: '#fff',
+                                color: '#0B0E14',
                                 mr: 0.5
                             },
                             '& .odd-attr': {
                                 fontWeight: '700',
                                 fontSize: '12px',
                                 lineHeight: '100%',
-                                color: '#fff',
+                                color: '#0B0E14',
                                 mr: 0.5
+                            },
+                            '&:hover': {
+                                background: 'var(--brand-primary)',
+                                opacity: 0.92
                             }
                         }),
                         ...sx

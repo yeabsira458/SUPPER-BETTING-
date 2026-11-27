@@ -21,7 +21,11 @@ const OddNum = ({ odd, color }: { odd: number; color?: string }) => {
     };
 
     return (
-        <Typography className="odd-num" color={color}>
+        <Typography
+            className="odd-num tabular-nums"
+            color={color}
+            sx={{ fontVariantNumeric: 'tabular-nums', fontWeight: 700 }}
+        >
             {oddFormat(odd)}
         </Typography>
     );

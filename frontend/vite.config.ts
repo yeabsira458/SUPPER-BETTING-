@@ -25,6 +25,19 @@ export default defineConfig({
       { find: 'App', replacement: path.resolve(__dirname, 'src/App.tsx') },
       { find: 'serviceWorker', replacement: path.resolve(__dirname, 'src/serviceWorker.tsx') },
       { find: 'reportWebVitals', replacement: path.resolve(__dirname, 'src/reportWebVitals.ts') },
+      // Node.js browser polyfills for Web3 / Solana / Ethers
+      { find: 'buffer', replacement: 'buffer' },
+      { find: /^process$/, replacement: 'process/browser' },
+      { find: 'stream', replacement: 'stream-browserify' },
+      { find: 'crypto', replacement: 'crypto-browserify' },
+      { find: 'http', replacement: 'stream-http' },
+      { find: 'https', replacement: 'https-browserify' },
+      { find: 'os', replacement: 'os-browserify/browser' },
+      { find: 'path', replacement: 'path-browserify' },
+      { find: 'util', replacement: 'util' },
+      { find: 'events', replacement: 'events' },
+      { find: 'assert', replacement: 'assert' },
+      { find: 'url', replacement: 'url' },
     ],
   },
   server: {
@@ -41,7 +54,6 @@ export default defineConfig({
     },
   },
   define: {
-    'process.env': {},
     global: 'globalThis',
   },
 });

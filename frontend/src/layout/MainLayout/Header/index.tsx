@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
 
 import { useNavigate } from 'react-router-dom';
-import { useTheme, Box, Button, ButtonGroup, useMediaQuery, Stack, Typography } from '@mui/material';
+import { useTheme, Box, Button, ButtonGroup, IconButton, Tooltip, useMediaQuery, Stack, Typography } from '@mui/material';
 import LoadingButton from '@mui/lab/LoadingButton';
 
-import { IconWallet } from '@tabler/icons';
+import { IconMoon, IconSun, IconWallet } from '@tabler/icons';
+import useConfig from 'hooks/useConfig';
 import { FormattedMessage } from 'react-intl';
 import bs58 from 'bs58';
 // import { WalletModalProvider, WalletMultiButton } from '@solana/wallet-adapter-react-ui';
@@ -23,7 +24,7 @@ import { ChangePage } from 'store/reducers/menu';
 import AnimateButton from 'ui-component/extended/AnimateButton';
 
 import Logo1Img from 'assets/images/logo/logo.png';
-import Logo2Img from 'assets/images/logo/200xlogo.png';
+const Logo2Img = Logo1Img;
 import PhantomLogo from 'assets/images/icons/phantom-logo.png';
 
 // import SearchSection from './SearchSection';
@@ -39,6 +40,7 @@ declare global {
 
 const Header = () => {
     const theme = useTheme();
+    const { navType, onChangeNavType } = useConfig();
     const navigate = useNavigate();
     const dispatch = useDispatch();
     const isMobile = useMediaQuery('(max-width:767px)');
@@ -161,12 +163,41 @@ const Header = () => {
                         </Button>
                     </ButtonGroup>
                     <Box sx={{ flexGrow: 1 }} />
+                    <Tooltip title={navType === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}>
+                        <IconButton
+                            onClick={() => onChangeNavType(navType === 'dark' ? 'light' : 'dark')}
+                            sx={{
+                                mr: 1,
+                                color: 'var(--text-primary)',
+                                border: '1px solid var(--border-subtle)',
+                                borderRadius: '8px',
+                                p: '6px'
+                            }}
+                        >
+                            {navType === 'dark' ? <IconSun size="18px" /> : <IconMoon size="18px" />}
+                        </IconButton>
+                    </Tooltip>
                     {/* <SearchSection /> */}
                     {!isMobile && <BetslipSection />}
                     <ProfileSection />
                 </>
             ) : (
                 <>
+                    <Box sx={{ flexGrow: 1 }} />
+                    <Tooltip title={navType === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}>
+                        <IconButton
+                            onClick={() => onChangeNavType(navType === 'dark' ? 'light' : 'dark')}
+                            sx={{
+                                mr: 1.5,
+                                color: 'var(--text-primary)',
+                                border: '1px solid var(--border-subtle)',
+                                borderRadius: '8px',
+                                p: '6px'
+                            }}
+                        >
+                            {navType === 'dark' ? <IconSun size="18px" /> : <IconMoon size="18px" />}
+                        </IconButton>
+                    </Tooltip>
                     <AnimateButton>
                         <Button
                             onClick={() => dispatch(ChangePage('login'))}
