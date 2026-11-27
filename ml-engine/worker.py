@@ -286,4 +286,14 @@ def run_pipeline():
 
 
 if __name__ == "__main__":
-    run_pipeline()
+    import time
+    if "--daemon" in sys.argv or os.getenv("RUN_DAEMON", "false").lower() == "true":
+        logger.info("Starting ML Engine Worker in continuous daemon loop (interval: 30s)...")
+        while True:
+            try:
+                run_pipeline()
+            except Exception as e:
+                logger.error(f"Error in ML pipeline loop: {e}")
+            time.sleep(30)
+    else:
+        run_pipeline()
