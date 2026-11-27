@@ -8,6 +8,10 @@ const InplayPage = Loadable(lazy(() => import('views/sports/inplay')));
 const UpcomingPage = Loadable(lazy(() => import('views/sports/upcoming')));
 const EventsPage = Loadable(lazy(() => import('views/sports/events')));
 const VirtualsPage = Loadable(lazy(() => import('views/virtuals')));
+const CrashPage = Loadable(lazy(() => import('views/crash')));
+const EVPicksPage = Loadable(lazy(() => import('views/ev-picks')));
+const LoginPage = Loadable(lazy(() => import('views/auth/Login')));
+const RegisterPage = Loadable(lazy(() => import('views/auth/Register')));
 
 const MainRoutes = {
     path: '/',
@@ -52,6 +56,22 @@ const MainRoutes = {
         {
             path: '/virtuals',
             element: <VirtualsPage />
+        },
+        {
+            path: '/crash',
+            element: <CrashPage />
+        },
+        {
+            path: '/ev-picks',
+            element: <EVPicksPage />
+        },
+        {
+            path: '/login',
+            element: <LoginPage />
+        },
+        {
+            path: '/register',
+            element: <RegisterPage />
         }
     ]
 };

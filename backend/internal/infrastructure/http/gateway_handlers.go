@@ -3,7 +3,9 @@ package http
 import (
 	"database/sql"
 	"encoding/json"
+	"fmt"
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/betting-platform/internal/core/domain"
@@ -15,6 +17,7 @@ import (
 	"github.com/betting-platform/internal/infrastructure/http/middleware"
 	"github.com/betting-platform/internal/infrastructure/repository/postgres"
 	"github.com/betting-platform/internal/infrastructure/storage"
+	"github.com/betting-platform/internal/odds/ingestion"
 	"github.com/betting-platform/internal/virtualsports"
 	"github.com/google/uuid"
 	"github.com/gorilla/mux"
@@ -25,17 +28,18 @@ import (
 
 // GatewayConfig passes all required services to GatewayHandler
 type GatewayConfig struct {
-	DB          *sql.DB
-	UserRepo    *postgres.UserRepository
-	WalletRepo  *postgres.WalletRepository
-	WalletSvc   *wallet.Service
-	BetRepo     *postgres.BetRepository
-	PlaceBetUC  *usecase.PlaceBetUseCase
-	JWTService  *auth.JWTService
+	DB            *sql.DB
+	UserRepo      *postgres.UserRepository
+	WalletRepo    *postgres.WalletRepository
+	WalletSvc     *wallet.Service
+	BetRepo       *postgres.BetRepository
+	PlaceBetUC    *usecase.PlaceBetUseCase
+	JWTService    *auth.JWTService
 	Cache         *storage.RedisCache
 	GamesEngine   *games.CrashGameEngine
 	OddsEngine    *odds.OddsEngine
 	VirtualEngine *virtualsports.VirtualEngine
+	OddsWorker    *ingestion.LiveOddsWorker
 }
 
 // GatewayHandler handles all HTTP requests for the API gateway
@@ -51,6 +55,7 @@ type GatewayHandler struct {
 	gamesEngine   *games.CrashGameEngine
 	oddsEngine    *odds.OddsEngine
 	virtualEngine *virtualsports.VirtualEngine
+	oddsWorker    *ingestion.LiveOddsWorker
 }
 
 var upgrader = websocket.Upgrader{
@@ -74,6 +79,7 @@ func NewGatewayHandler(cfg GatewayConfig) *GatewayHandler {
 		gamesEngine:   cfg.GamesEngine,
 		oddsEngine:    cfg.OddsEngine,
 		virtualEngine: cfg.VirtualEngine,
+		oddsWorker:    cfg.OddsWorker,
 	}
 }
 
@@ -850,6 +856,24 @@ func (h *GatewayHandler) handleVirtualWebSocket(w http.ResponseWriter, r *http.R
 func (h *GatewayHandler) getEVPredictionsHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 
+	// Read dynamic +EV predictions from Redis 7 first
+	if h.cache != nil {
+		if val, err := h.cache.GetString(r.Context(), "predictions:ev"); err == nil && val != "" {
+			w.WriteHeader(http.StatusOK)
+			_, _ = w.Write([]byte(val))
+			return
+		}
+	}
+
+	if h.oddsWorker != nil {
+		preds := h.oddsWorker.GetEVPredictions()
+		if len(preds) > 0 {
+			w.WriteHeader(http.StatusOK)
+			_ = json.NewEncoder(w).Encode(map[string]any{"predictions": preds})
+			return
+		}
+	}
+
 	if h.db != nil {
 		rows, err := h.db.QueryContext(r.Context(), `
 			SELECT id, event_id, sport, home_team, away_team, match_date,
@@ -960,6 +984,19 @@ func (h *GatewayHandler) getEVPredictionsHandler(w http.ResponseWriter, r *http.
 
 func (h *GatewayHandler) sportsListsHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
+	if h.cache != nil {
+		if val, err := h.cache.GetString(r.Context(), "sports:lists"); err == nil && val != "" {
+			w.WriteHeader(http.StatusOK)
+			_, _ = w.Write([]byte(val))
+			return
+		}
+	}
+	if h.oddsWorker != nil {
+		lists := h.oddsWorker.GetSportsLists()
+		w.WriteHeader(http.StatusOK)
+		_ = json.NewEncoder(w).Encode(lists)
+		return
+	}
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write([]byte(`[
 		{"_id":"sp_1","SportId":1,"SportName":"Soccer","color":"#00E676","count":12,"icon":"soccer","live":true,"upcoming":true},
@@ -971,62 +1008,53 @@ func (h *GatewayHandler) sportsListsHandler(w http.ResponseWriter, r *http.Reque
 
 func (h *GatewayHandler) sportsMatchesHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
-	_, _ = w.Write([]byte(`[
-		{
-			"LeagueId": 1,
-			"LeagueName": "English Premier League",
-			"league": {"id":1,"name":"English Premier League","cc":"gb"},
-			"events": [
-				{
-					"id": 101,
-					"home": {"id":11,"name":"Arsenal","cc":"gb"},
-					"away": {"id":12,"name":"Chelsea","cc":"gb"},
-					"league": {"id":1,"name":"English Premier League"},
-					"sport_id": 1,
-					"ss": "2-1",
-					"time": 1732720000,
-					"time_status": 1,
-					"odds": {
-						"1_1": {"home_od":"2.10","draw_od":"3.40","away_od":"3.25"}
-					}
-				},
-				{
-					"id": 102,
-					"home": {"id":13,"name":"Manchester City","cc":"gb"},
-					"away": {"id":14,"name":"Liverpool","cc":"gb"},
-					"league": {"id":1,"name":"English Premier League"},
-					"sport_id": 1,
-					"ss": "1-1",
-					"time": 1732723600,
-					"time_status": 1,
-					"odds": {
-						"1_1": {"home_od":"1.95","draw_od":"3.60","away_od":"3.80"}
-					}
-				}
-			]
-		},
-		{
-			"LeagueId": 2,
-			"LeagueName": "UEFA Champions League",
-			"league": {"id":2,"name":"UEFA Champions League","cc":"eu"},
-			"events": [
-				{
-					"id": 103,
-					"home": {"id":15,"name":"Real Madrid","cc":"es"},
-					"away": {"id":16,"name":"Bayern Munich","cc":"de"},
-					"league": {"id":2,"name":"UEFA Champions League"},
-					"sport_id": 1,
-					"ss": "0-0",
-					"time": 1732727200,
-					"time_status": 1,
-					"odds": {
-						"1_1": {"home_od":"2.35","draw_od":"3.50","away_od":"2.85"}
-					}
-				}
-			]
+
+	var sportID int
+	if r.Method == http.MethodPost {
+		var req struct {
+			SportId  int `json:"SportId"`
+			SportsId int `json:"sportsId"`
+			TabId    int `json:"tabId"`
 		}
-	]`))
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		if req.SportId > 0 {
+			sportID = req.SportId
+		} else if req.SportsId > 0 {
+			sportID = req.SportsId
+		}
+	}
+	if sportID == 0 {
+		if spStr := r.URL.Query().Get("sport_id"); spStr != "" {
+			sportID, _ = strconv.Atoi(spStr)
+		} else if spStr := r.URL.Query().Get("sportsId"); spStr != "" {
+			sportID, _ = strconv.Atoi(spStr)
+		}
+	}
+
+	// Try reading from Redis 7
+	if h.cache != nil {
+		key := "sports:matches:all"
+		if sportID > 0 {
+			key = fmt.Sprintf("sports:matches:%d", sportID)
+		}
+		if val, err := h.cache.GetString(r.Context(), key); err == nil && val != "" {
+			w.WriteHeader(http.StatusOK)
+			_, _ = w.Write([]byte(val))
+			return
+		}
+	}
+
+	if h.oddsWorker != nil {
+		matches := h.oddsWorker.GetMatches(sportID)
+		if len(matches) > 0 {
+			w.WriteHeader(http.StatusOK)
+			_ = json.NewEncoder(w).Encode(matches)
+			return
+		}
+	}
+
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write([]byte(`[]`))
 }
 
 func (h *GatewayHandler) sportsOddsHandler(w http.ResponseWriter, r *http.Request) {
@@ -1042,11 +1070,24 @@ func (h *GatewayHandler) sportsOddsHandler(w http.ResponseWriter, r *http.Reques
 
 func (h *GatewayHandler) sportsLiveMatchesHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
+	if h.cache != nil {
+		if val, err := h.cache.GetString(r.Context(), "sports:events:live"); err == nil && val != "" {
+			w.WriteHeader(http.StatusOK)
+			_, _ = w.Write([]byte(val))
+			return
+		}
+	}
+	if h.oddsWorker != nil {
+		live := h.oddsWorker.GetLiveEvents()
+		if len(live) > 0 {
+			w.WriteHeader(http.StatusOK)
+			_ = json.NewEncoder(w).Encode(live)
+			return
+		}
+	}
+
 	w.WriteHeader(http.StatusOK)
-	_, _ = w.Write([]byte(`[
-		{"id":101,"home":{"name":"Arsenal"},"away":{"name":"Chelsea"},"ss":"2-1","time":1732720000,"odds":{"1_1":{"home_od":"2.10","draw_od":"3.40","away_od":"3.25"}}},
-		{"id":102,"home":{"name":"Man City"},"away":{"name":"Liverpool"},"ss":"1-1","time":1732723600,"odds":{"1_1":{"home_od":"1.95","draw_od":"3.60","away_od":"3.80"}}}
-	]`))
+	_, _ = w.Write([]byte(`[]`))
 }
 
 func (h *GatewayHandler) sportsRecentHistoryHandler(w http.ResponseWriter, r *http.Request) {

@@ -31,17 +31,8 @@ const MainLayout = ({ children }: any) => {
     const Width = drawerOpen ? drawerWidth : drawerWidth - 210;
     const dWidth = betslipOpen ? Width + (isDesktop ? 370 : 0) : Width;
 
-    const header = useMemo(
-        () => (
-            <Toolbar>
-                <Header />
-            </Toolbar>
-        ),
-        []
-    );
-
     return (
-        <Box sx={{ display: 'flex' }}>
+        <Box sx={{ display: 'flex', minHeight: '100vh', bgcolor: '#0B0E14' }}>
             <CssBaseline />
             <Auth />
             <AppBar
@@ -51,19 +42,33 @@ const MainLayout = ({ children }: any) => {
                 elevation={0}
                 sx={{
                     zIndex: 1000,
-                    width: '100vw',
-                    transition: theme.transitions.create('all'),
-                    boxShadow
+                    width: '100%',
+                    left: 0,
+                    top: 0,
+                    bgcolor: '#0B0E14',
+                    borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
+                    boxShadow: '0 4px 20px rgba(0, 0, 0, 0.4)'
                 }}
             >
-                <Container maxWidth="lg">{header}</Container>
+                <Header />
             </AppBar>
             {/* <Sidebar /> */}
             <Betslip />
-            <Main theme={theme} open={drawerOpen} dWidth={dWidth} sx={{ background: '#111111' }}>
+            <Main
+                theme={theme}
+                open={drawerOpen}
+                dWidth={dWidth}
+                sx={{
+                    background: '#0B0E14',
+                    marginTop: { xs: '60px', sm: '105px' },
+                    height: { xs: 'calc(100vh - 60px)', sm: 'calc(100vh - 105px)' },
+                    pt: 0,
+                    width: '100%'
+                }}
+            >
                 <Advertisement />
                 <Grid container>
-                    <Grid item lg={2} sm={12} xs={12} sx={{ marginBottom: '20px', marginTop: { lg: '180px' }, p: 1, order: { lg: 1, md: 3, sm: 3, xs: 3 } }}>
+                    <Grid item lg={2} sm={12} xs={12} sx={{ mb: 2, p: 1, order: { lg: 1, md: 3, sm: 3, xs: 3 } }}>
                         <LiveMatches />
                     </Grid>
                     <Grid item lg={8} sm={12} xs={12} sx={{ order: { lg: 2, md: 1, sm: 1, xs: 1 } }}>
@@ -72,11 +77,11 @@ const MainLayout = ({ children }: any) => {
                             {!children && <Outlet />}
                         </Box>
                     </Grid>
-                    <Grid item lg={2} sm={12} xs={12} sx={{ marginTop: { lg: '180px' }, p: 1, order: 2 }}>
+                    <Grid item lg={2} sm={12} xs={12} sx={{ p: 1, order: 2 }}>
                         <RecentBets />
                     </Grid>
                 </Grid>
-                <Container>
+                <Container maxWidth="xl">
                     <Footer />
                 </Container>
             </Main>

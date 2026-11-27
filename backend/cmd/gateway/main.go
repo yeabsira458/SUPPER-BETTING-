@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"time"
 
 	"github.com/betting-platform/internal/core/usecase"
 	"github.com/betting-platform/internal/core/usecase/tax"
@@ -21,6 +22,7 @@ import (
 	"github.com/betting-platform/internal/infrastructure/server"
 	"github.com/betting-platform/internal/infrastructure/storage"
 	"github.com/betting-platform/internal/infrastructure/tracing"
+	"github.com/betting-platform/internal/odds/ingestion"
 	"github.com/betting-platform/internal/virtualsports"
 	"github.com/gorilla/mux"
 )
@@ -64,19 +66,14 @@ func main() {
 		defer db.Close()
 	}
 
-	// Initialize Redis cache
-	var redisCache *storage.RedisCache
-	redisCache, err = storage.NewRedisCache(storage.RedisConfig{
+	// Initialize Redis cache (with resilient fallback if Redis is offline)
+	redisCache := storage.NewRedisCacheWithFallback(storage.RedisConfig{
 		Host:     cfg.Redis.Host,
 		Port:     fmt.Sprintf("%d", cfg.Redis.Port),
 		Password: cfg.Redis.Password,
 		DB:       cfg.Redis.DB,
 	})
-	if err != nil {
-		logger.Warn("redis cache initialization failed", "error", err)
-	} else {
-		defer redisCache.Close()
-	}
+	defer redisCache.Close()
 
 	// Initialize MaxMind GeoIP provider (optional)
 	geoProvider, err := middleware.NewMaxMindProvider(middleware.DefaultDBPath())
@@ -156,6 +153,16 @@ func main() {
 	virtualEngine := virtualsports.NewVirtualEngine(nil, nil)
 	go virtualEngine.StartLoop(ctx)
 
+	// Initialize Live Odds Ingestion Worker (Polls The Odds API / multi-league generator, applies 5% vig, persists to Redis 7, emits to NATS JetStream)
+	oddsWorker := ingestion.NewLiveOddsWorker(ingestion.IngestionConfig{
+		OddsAPIKey:   os.Getenv("ODDS_API_KEY"),
+		PollInterval: 5 * time.Second,
+		HouseMargin:  0.05,
+		NatsURL:      cfg.NATS.URL,
+	}, redisCache)
+	oddsWorker.Start(ctx)
+	defer oddsWorker.Stop()
+
 	// Register full Gateway HTTP handlers
 	gatewayHandler := gatewayhttp.NewGatewayHandler(gatewayhttp.GatewayConfig{
 		DB:            db,
@@ -167,6 +174,7 @@ func main() {
 		JWTService:    jwtService,
 		Cache:         redisCache,
 		VirtualEngine: virtualEngine,
+		OddsWorker:    oddsWorker,
 	})
 	gatewayHandler.RegisterRoutes(r)
 

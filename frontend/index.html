@@ -9,7 +9,7 @@
 
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#2296f3" />
+    <meta name="theme-color" content="#0B0E14" />
 
     <meta name="title" content="SupperBet" />
     <meta name="description" content="Unified High-Concurrency Betting & iGaming Platform" />
@@ -21,10 +21,50 @@
         window.global = window;
         window.process = { env: {} };
     </script>
+    <style>
+        html, body {
+            background-color: #0B0E14;
+            color: #F1F5F9;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            overflow: hidden;
+        }
+        #preloader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: #0B0E14;
+            z-index: 9999;
+            gap: 16px;
+        }
+        .pulse-loader {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            border: 3px solid rgba(0, 230, 118, 0.2);
+            border-top-color: #00E676;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
 </head>
 
-<body style="overflow: hidden">
-    <div id="root"></div>
+<body>
+    <div id="root">
+        <div id="preloader">
+            <div class="pulse-loader"></div>
+            <div style="font-weight: 800; font-size: 16px; letter-spacing: 0.1em; color: #00E676;">SUPPER<span style="color:#FFF">BET</span></div>
+        </div>
+    </div>
     <script type="module" src="/src/index.tsx"></script>
 </body>
 

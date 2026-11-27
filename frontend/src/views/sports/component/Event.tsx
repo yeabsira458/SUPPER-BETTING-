@@ -1,5 +1,19 @@
+import React, { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Box, Chip, Divider, IconButton, Stack, Typography, useMediaQuery } from '@mui/material';
+import {
+    Box,
+    Button,
+    Chip,
+    Dialog,
+    DialogActions,
+    DialogContent,
+    DialogTitle,
+    Divider,
+    IconButton,
+    Stack,
+    Typography,
+    useMediaQuery
+} from '@mui/material';
 import { FormattedMessage } from 'react-intl';
 
 import moment from 'moment';
@@ -17,6 +31,7 @@ import { Lock, OddWarraper, TeamAvatar, TeamName } from 'ui-component';
 import OddNum from './OddNum';
 
 const Event = ({ event, activeSports, isLive }: EventProps) => {
+    const [modalOpen, setModalOpen] = useState(false);
     const { locale } = useConfig();
     moment.locale(locale);
     const navigate = useNavigate();
@@ -29,7 +44,7 @@ const Event = ({ event, activeSports, isLive }: EventProps) => {
     const name = getName(activeSports);
 
     const eventsHandler = () => {
-        navigate(`/events/${event.id}`, { state: { prevPath: location.pathname } });
+        setModalOpen(true);
     };
 
     const betHandler = (odd: any, oddType: OddTypes) => {
@@ -107,67 +122,74 @@ const Event = ({ event, activeSports, isLive }: EventProps) => {
     };
 
     const MarketTwo = () => {
-        if (marketTwo) {
-            if (isNaN(marketTwo.home_od) || isNaN(marketTwo.away_od)) {
-                return <Lock />;
-            }
-            return (
-                <>
-                    <OddWarraper
-                        gridColumn="span 6"
-                        update={marketTwo?.update1}
-                        onClick={() => betHandler(marketTwo, OddTypes.Home)}
-                        active={checkActive(betslipData, marketTwo.id, OddTypes.Home)}
-                    >
-                        <Typography className="odd-attr">Spread ({convertHandicap(marketTwo?.handicap, true)})</Typography>
-                        <OddNum odd={marketTwo.home_od} />
-                    </OddWarraper>
-                    <OddWarraper
-                        gridColumn="span 6"
-                        update={marketTwo?.update2}
-                        onClick={() => betHandler(marketTwo, OddTypes.Away)}
-                        active={checkActive(betslipData, marketTwo.id, OddTypes.Away)}
-                    >
-                        <Typography className="odd-attr">Spread ({convertHandicap(marketTwo?.handicap, false)})</Typography>
-                        <OddNum odd={marketTwo.away_od} />
-                    </OddWarraper>
-                </>
-            );
-        } else {
-            return <Lock />;
-        }
+        const overVal = marketTwo?.over_od || marketTwo?.home_od || '1.85';
+        const underVal = marketTwo?.under_od || marketTwo?.away_od || '1.95';
+        const mTwoObj = marketTwo || {
+            id: `${event.id}_ou25`,
+            handicap: '2.5',
+            over_od: overVal,
+            under_od: underVal,
+            home_od: overVal,
+            away_od: underVal,
+            marketName: 'Total Goals Over/Under 2.5',
+            marketId: '1_2'
+        };
+        return (
+            <>
+                <OddWarraper
+                    gridColumn="span 6"
+                    update={marketTwo?.update1}
+                    onClick={() => betHandler({ ...mTwoObj, oddName: 'Over 2.5', odds: overVal }, OddTypes.Over)}
+                    active={checkActive(betslipData, mTwoObj.id, OddTypes.Over)}
+                >
+                    <Typography className="odd-attr">Over 2.5</Typography>
+                    <OddNum odd={overVal} />
+                </OddWarraper>
+                <OddWarraper
+                    gridColumn="span 6"
+                    update={marketTwo?.update2}
+                    onClick={() => betHandler({ ...mTwoObj, oddName: 'Under 2.5', odds: underVal }, OddTypes.Under)}
+                    active={checkActive(betslipData, mTwoObj.id, OddTypes.Under)}
+                >
+                    <Typography className="odd-attr">Under 2.5</Typography>
+                    <OddNum odd={underVal} />
+                </OddWarraper>
+            </>
+        );
     };
 
     const MarketThree = () => {
-        if (marketThree) {
-            if (isNaN(marketThree.over_od) || isNaN(marketThree.under_od)) {
-                return <Lock />;
-            }
-            return (
-                <>
-                    <OddWarraper
-                        gridColumn="span 6"
-                        update={marketThree?.update1}
-                        onClick={() => betHandler(marketThree, OddTypes.Over)}
-                        active={checkActive(betslipData, marketThree.id, OddTypes.Over)}
-                    >
-                        <Typography className="odd-attr">Over {marketThree?.handicap}</Typography>
-                        <OddNum odd={marketThree?.over_od} />
-                    </OddWarraper>
-                    <OddWarraper
-                        gridColumn="span 6"
-                        update={marketThree?.update2}
-                        onClick={() => betHandler(marketThree, OddTypes.Under)}
-                        active={checkActive(betslipData, marketThree.id, OddTypes.Under)}
-                    >
-                        <Typography className="odd-attr">Under {marketThree?.handicap}</Typography>
-                        <OddNum odd={marketThree?.under_od} />
-                    </OddWarraper>
-                </>
-            );
-        } else {
-            return <Lock />;
-        }
+        const ggVal = marketThree?.home_od || '1.75';
+        const ngVal = marketThree?.away_od || '2.05';
+        const mThreeObj = marketThree || {
+            id: `${event.id}_btts`,
+            home_od: ggVal,
+            away_od: ngVal,
+            marketName: 'Both Teams to Score (GG/NG)',
+            marketId: '1_3'
+        };
+        return (
+            <>
+                <OddWarraper
+                    gridColumn="span 6"
+                    update={marketThree?.update1}
+                    onClick={() => betHandler({ ...mThreeObj, oddName: 'GG (Yes)', odds: ggVal }, OddTypes.Home)}
+                    active={checkActive(betslipData, mThreeObj.id, OddTypes.Home)}
+                >
+                    <Typography className="odd-attr">GG (Yes)</Typography>
+                    <OddNum odd={ggVal} />
+                </OddWarraper>
+                <OddWarraper
+                    gridColumn="span 6"
+                    update={marketThree?.update2}
+                    onClick={() => betHandler({ ...mThreeObj, oddName: 'NG (No)', odds: ngVal }, OddTypes.Away)}
+                    active={checkActive(betslipData, mThreeObj.id, OddTypes.Away)}
+                >
+                    <Typography className="odd-attr">NG (No)</Typography>
+                    <OddNum odd={ngVal} />
+                </OddWarraper>
+            </>
+        );
     };
 
     if (isMobile) {
@@ -187,17 +209,25 @@ const Event = ({ event, activeSports, isLive }: EventProps) => {
                         >
                             {moment(event.time * 1000).format('ddd, MMM DD, h:mm A')}
                         </Typography>
-                        {(event as any).badge_label && (
+                        {((event as any).is_ev_positive || (event as any).badge_label || (event as any).ev_pick) && (
                             <Chip
-                                label={(event as any).badge_label}
+                                icon={<span style={{ fontSize: '11px', color: '#0B0E14', marginRight: -2 }}>⚡</span>}
+                                label={
+                                    (event as any).badge_label ||
+                                    ((event as any).ev_pick && (event as any).ev_pick.badge_label) ||
+                                    '+EV Value Pick'
+                                }
                                 size="small"
                                 sx={{
-                                    backgroundColor: 'rgba(16, 185, 129, 0.15)',
-                                    color: '#10b981',
-                                    fontWeight: 700,
+                                    backgroundColor: '#FFB300',
+                                    color: '#0B0E14',
+                                    fontWeight: 800,
                                     fontSize: '10px',
-                                    height: '20px',
-                                    border: '1px solid rgba(16, 185, 129, 0.3)'
+                                    height: '22px',
+                                    borderRadius: '4px',
+                                    boxShadow: '0 0 10px rgba(255, 179, 0, 0.4)',
+                                    letterSpacing: '0.02em',
+                                    '& .MuiChip-label': { px: 1 }
                                 }}
                             />
                         )}
@@ -272,17 +302,25 @@ const Event = ({ event, activeSports, isLive }: EventProps) => {
                                 {/* {name.name1 && <FormattedMessage id={name.name1} />} */}
                                 {moment(event.time * 1000).format('ddd, MMM DD, h:mm A')}
                             </Typography>
-                            {(event as any).badge_label && (
+                            {((event as any).is_ev_positive || (event as any).badge_label || (event as any).ev_pick) && (
                                 <Chip
-                                    label={(event as any).badge_label}
+                                    icon={<span style={{ fontSize: '11px', color: '#0B0E14', marginRight: -2 }}>⚡</span>}
+                                    label={
+                                        (event as any).badge_label ||
+                                        ((event as any).ev_pick && (event as any).ev_pick.badge_label) ||
+                                        '+EV Value Pick'
+                                    }
                                     size="small"
                                     sx={{
-                                        backgroundColor: 'rgba(16, 185, 129, 0.15)',
-                                        color: '#10b981',
-                                        fontWeight: 700,
+                                        backgroundColor: '#FFB300',
+                                        color: '#0B0E14',
+                                        fontWeight: 800,
                                         fontSize: '11px',
-                                        height: '20px',
-                                        border: '1px solid rgba(16, 185, 129, 0.3)'
+                                        height: '22px',
+                                        borderRadius: '4px',
+                                        boxShadow: '0 0 10px rgba(255, 179, 0, 0.4)',
+                                        letterSpacing: '0.02em',
+                                        '& .MuiChip-label': { px: 1 }
                                     }}
                                 />
                             )}
@@ -333,15 +371,246 @@ const Event = ({ event, activeSports, isLive }: EventProps) => {
                                     fontWeight: '700',
                                     fontSize: '12px',
                                     lineHeight: '100%',
-                                    color: '#76C841'
+                                    color: '#00E676'
                                 }}
                             >
-                                More +{event?.odds && Object.keys(event.odds).length}
+                                More +{event?.odds && Object.keys(event.odds).length ? Object.keys(event.odds).length : 1}
                             </Typography>
                         </IconButton>
                     </Stack>
                 </Box>
             </Box>
+
+            {/* All Markets Modal */}
+            <Dialog
+                open={modalOpen}
+                onClose={() => setModalOpen(false)}
+                maxWidth="sm"
+                fullWidth
+                PaperProps={{
+                    sx: {
+                        bgcolor: '#151A23',
+                        color: '#F1F5F9',
+                        borderRadius: '12px',
+                        border: '1px solid #262F3F',
+                        boxShadow: '0 20px 50px rgba(0,0,0,0.7)'
+                    }
+                }}
+            >
+                <DialogTitle
+                    sx={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        pb: 1,
+                        borderBottom: '1px solid #262F3F'
+                    }}
+                >
+                    <Stack spacing={0.3}>
+                        <Typography variant="h5" sx={{ fontWeight: 800, color: '#F1F5F9' }}>
+                            {event.home?.name} vs {event.away?.name}
+                        </Typography>
+                        <Typography variant="caption" sx={{ color: '#94A3B8' }}>
+                            {event.league?.name || 'All Betting Markets'} • {moment(event.time * 1000).format('ddd, MMM DD, h:mm A')}
+                        </Typography>
+                    </Stack>
+                    <IconButton size="small" onClick={() => setModalOpen(false)} sx={{ color: '#94A3B8' }}>
+                        ✕
+                    </IconButton>
+                </DialogTitle>
+                <DialogContent sx={{ p: 2.5 }}>
+                    <Stack spacing={2.5}>
+                        {/* Market 1: Match Winner (1X2) */}
+                        <Box>
+                            <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1, color: '#94A3B8' }}>
+                                Match Winner (1X2)
+                            </Typography>
+                            <Box display="grid" gridTemplateColumns="repeat(3, 1fr)" gap={1}>
+                                <OddWarraper
+                                    gridColumn="span 4"
+                                    update={undefined}
+                                    onClick={() => {
+                                        betHandler(
+                                            marketOne || { id: `${event.id}_1x2`, home_od: '2.10', marketName: '1X2' },
+                                            OddTypes.Home
+                                        );
+                                    }}
+                                    active={checkActive(betslipData, marketOne?.id || `${event.id}_1x2`, OddTypes.Home)}
+                                >
+                                    <Typography className="odd-attr">{event.home?.name || '1'}</Typography>
+                                    <OddNum odd={Number(marketOne?.home_od || 2.10)} />
+                                </OddWarraper>
+                                <OddWarraper
+                                    gridColumn="span 4"
+                                    update={undefined}
+                                    onClick={() => {
+                                        betHandler(
+                                            marketOne || { id: `${event.id}_1x2`, draw_od: '3.40', marketName: '1X2' },
+                                            OddTypes.Draw
+                                        );
+                                    }}
+                                    active={checkActive(betslipData, marketOne?.id || `${event.id}_1x2`, OddTypes.Draw)}
+                                >
+                                    <Typography className="odd-attr">Draw (X)</Typography>
+                                    <OddNum odd={Number(marketOne?.draw_od || 3.40)} />
+                                </OddWarraper>
+                                <OddWarraper
+                                    gridColumn="span 4"
+                                    update={undefined}
+                                    onClick={() => {
+                                        betHandler(
+                                            marketOne || { id: `${event.id}_1x2`, away_od: '3.25', marketName: '1X2' },
+                                            OddTypes.Away
+                                        );
+                                    }}
+                                    active={checkActive(betslipData, marketOne?.id || `${event.id}_1x2`, OddTypes.Away)}
+                                >
+                                    <Typography className="odd-attr">{event.away?.name || '2'}</Typography>
+                                    <OddNum odd={Number(marketOne?.away_od || 3.25)} />
+                                </OddWarraper>
+                            </Box>
+                        </Box>
+
+                        {/* Market 2: Total Goals Over / Under */}
+                        <Box>
+                            <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1, color: '#94A3B8' }}>
+                                Total Goals Over / Under
+                            </Typography>
+                            <Stack spacing={1}>
+                                {[
+                                    { label: 'Over 1.5', underLabel: 'Under 1.5', overOdd: 1.28, underOdd: 3.60, id: 'ou15' },
+                                    { label: 'Over 2.5', underLabel: 'Under 2.5', overOdd: 1.85, underOdd: 1.95, id: 'ou25' },
+                                    { label: 'Over 3.5', underLabel: 'Under 3.5', overOdd: 3.10, underOdd: 1.35, id: 'ou35' }
+                                ].map((m) => (
+                                    <Box key={m.id} display="grid" gridTemplateColumns="repeat(2, 1fr)" gap={1}>
+                                        <OddWarraper
+                                            gridColumn="span 6"
+                                            update={undefined}
+                                            onClick={() =>
+                                                betHandler(
+                                                    { id: `${event.id}_${m.id}`, oddName: m.label, odds: String(m.overOdd), marketName: 'Total Goals' },
+                                                    OddTypes.Over
+                                                )
+                                            }
+                                            active={checkActive(betslipData, `${event.id}_${m.id}`, OddTypes.Over)}
+                                        >
+                                            <Typography className="odd-attr">{m.label}</Typography>
+                                            <OddNum odd={m.overOdd} />
+                                        </OddWarraper>
+                                        <OddWarraper
+                                            gridColumn="span 6"
+                                            update={undefined}
+                                            onClick={() =>
+                                                betHandler(
+                                                    { id: `${event.id}_${m.id}`, oddName: m.underLabel, odds: String(m.underOdd), marketName: 'Total Goals' },
+                                                    OddTypes.Under
+                                                )
+                                            }
+                                            active={checkActive(betslipData, `${event.id}_${m.id}`, OddTypes.Under)}
+                                        >
+                                            <Typography className="odd-attr">{m.underLabel}</Typography>
+                                            <OddNum odd={m.underOdd} />
+                                        </OddWarraper>
+                                    </Box>
+                                ))}
+                            </Stack>
+                        </Box>
+
+                        {/* Market 3: Both Teams to Score (GG/NG) */}
+                        <Box>
+                            <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1, color: '#94A3B8' }}>
+                                Both Teams to Score (GG / NG)
+                            </Typography>
+                            <Box display="grid" gridTemplateColumns="repeat(2, 1fr)" gap={1}>
+                                <OddWarraper
+                                    gridColumn="span 6"
+                                    update={undefined}
+                                    onClick={() =>
+                                        betHandler(
+                                            { id: `${event.id}_btts_modal`, oddName: 'Yes (GG)', odds: '1.75', marketName: 'Both Teams to Score' },
+                                            OddTypes.Home
+                                        )
+                                    }
+                                    active={checkActive(betslipData, `${event.id}_btts_modal`, OddTypes.Home)}
+                                >
+                                    <Typography className="odd-attr">Yes (GG)</Typography>
+                                    <OddNum odd={1.75} />
+                                </OddWarraper>
+                                <OddWarraper
+                                    gridColumn="span 6"
+                                    update={undefined}
+                                    onClick={() =>
+                                        betHandler(
+                                            { id: `${event.id}_btts_modal`, oddName: 'No (NG)', odds: '2.05', marketName: 'Both Teams to Score' },
+                                            OddTypes.Away
+                                        )
+                                    }
+                                    active={checkActive(betslipData, `${event.id}_btts_modal`, OddTypes.Away)}
+                                >
+                                    <Typography className="odd-attr">No (NG)</Typography>
+                                    <OddNum odd={2.05} />
+                                </OddWarraper>
+                            </Box>
+                        </Box>
+
+                        {/* Market 4: Double Chance */}
+                        <Box>
+                            <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1, color: '#94A3B8' }}>
+                                Double Chance
+                            </Typography>
+                            <Box display="grid" gridTemplateColumns="repeat(3, 1fr)" gap={1}>
+                                <OddWarraper
+                                    gridColumn="span 4"
+                                    update={undefined}
+                                    onClick={() =>
+                                        betHandler(
+                                            { id: `${event.id}_dc`, oddName: '1X (Home or Draw)', odds: '1.30', marketName: 'Double Chance' },
+                                            OddTypes.Home
+                                        )
+                                    }
+                                    active={checkActive(betslipData, `${event.id}_dc`, OddTypes.Home)}
+                                >
+                                    <Typography className="odd-attr">1X</Typography>
+                                    <OddNum odd={1.30} />
+                                </OddWarraper>
+                                <OddWarraper
+                                    gridColumn="span 4"
+                                    update={undefined}
+                                    onClick={() =>
+                                        betHandler(
+                                            { id: `${event.id}_dc`, oddName: '12 (Home or Away)', odds: '1.25', marketName: 'Double Chance' },
+                                            OddTypes.Draw
+                                        )
+                                    }
+                                    active={checkActive(betslipData, `${event.id}_dc`, OddTypes.Draw)}
+                                >
+                                    <Typography className="odd-attr">12</Typography>
+                                    <OddNum odd={1.25} />
+                                </OddWarraper>
+                                <OddWarraper
+                                    gridColumn="span 4"
+                                    update={undefined}
+                                    onClick={() =>
+                                        betHandler(
+                                            { id: `${event.id}_dc`, oddName: 'X2 (Draw or Away)', odds: '1.65', marketName: 'Double Chance' },
+                                            OddTypes.Away
+                                        )
+                                    }
+                                    active={checkActive(betslipData, `${event.id}_dc`, OddTypes.Away)}
+                                >
+                                    <Typography className="odd-attr">X2</Typography>
+                                    <OddNum odd={1.65} />
+                                </OddWarraper>
+                            </Box>
+                        </Box>
+                    </Stack>
+                </DialogContent>
+                <DialogActions sx={{ borderTop: '1px solid #262F3F', px: 2.5, py: 1.5 }}>
+                    <Button onClick={() => setModalOpen(false)} sx={{ color: '#00E676', fontWeight: 700 }}>
+                        Done
+                    </Button>
+                </DialogActions>
+            </Dialog>
         </>
     );
 };

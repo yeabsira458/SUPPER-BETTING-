@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
-import { Card, CardContent, CardHeader, Divider, Grid, IconButton, Pagination, Stack, Typography } from '@mui/material';
+import { Box, Card, CardContent, CardHeader, Divider, Grid, IconButton, Pagination, Stack, Typography } from '@mui/material';
 import KeyboardArrowLeftIcon from '@mui/icons-material/KeyboardArrowLeft';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import { FormattedMessage, useIntl } from 'react-intl';
@@ -13,6 +13,30 @@ import useConfig from 'hooks/useConfig';
 import { toNumber } from 'utils/number';
 import Transitions from 'ui-component/extended/Transitions';
 import OddNum from 'views/sports/component/OddNum';
+
+const CoinIcon = ({ size = 16 }: { size?: number }) => (
+    <Box
+        component="span"
+        sx={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            width: size,
+            height: size,
+            minWidth: size,
+            borderRadius: '50%',
+            background: 'linear-gradient(135deg, #FFD700 0%, #FFA000 100%)',
+            boxShadow: '0 1px 3px rgba(255, 179, 0, 0.4)',
+            color: '#1A1300',
+            fontWeight: 900,
+            fontSize: `${size * 0.65}px`,
+            lineHeight: 1,
+            userSelect: 'none'
+        }}
+    >
+        $
+    </Box>
+);
 
 export default function RecentBets() {
     const navigate = useNavigate();
@@ -116,7 +140,7 @@ export default function RecentBets() {
                                                 >
                                                     {toNumber(rBet.stake)}
                                                 </Typography>
-                                                {rBet?.currency?.icon && <img width="16px" src={rBet.currency.icon} alt="icon" />}
+                                                <CoinIcon />
                                                 <IconButton onClick={() => onActive(rBet?._id || '')} size="small">
                                                     {activeOdds.indexOf(rBet?._id || '') !== -1 ? (
                                                         <KeyboardArrowDownIcon />
@@ -172,7 +196,7 @@ export default function RecentBets() {
                                             <Typography variant="body2" className="text-ellipse" color="#fff" sx={{ maxWidth: '100px' }}>
                                                 {toNumber(rBet.stake)}
                                             </Typography>
-                                            {rBet?.currency?.icon && <img width="16px" src={rBet.currency.icon} alt="icon" />}
+                                            <CoinIcon />
                                         </Stack>
                                     </Stack>
                                     <Stack direction="row" justifyContent="space-between">
@@ -183,7 +207,7 @@ export default function RecentBets() {
                                             <Typography variant="body2" className="text-ellipse" color="#fff" sx={{ maxWidth: '100px' }}>
                                                 {toNumber(rBet.potential)}
                                             </Typography>
-                                            {rBet?.currency?.icon && <img width="16px" src={rBet.currency.icon} alt="icon" />}
+                                            <CoinIcon />
                                         </Stack>
                                     </Stack>
                                 </CardContent>

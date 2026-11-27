@@ -1,25 +1,39 @@
-import Dialog from '@mui/material/Dialog';
-import DialogContent from '@mui/material/DialogContent';
-
+import React from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Dialog } from '@mui/material';
 import { useDispatch } from 'store';
 import { ChangePage } from 'store/reducers/menu';
-
-import AuthMetamask from './auth-forms/AuthMetamask';
+import { PlayerVaultAuthContent } from './PlayerVaultAuth';
 
 const Login = () => {
     const dispatch = useDispatch();
+    const navigate = useNavigate();
+
+    const handleClose = () => {
+        dispatch(ChangePage(''));
+        if (window.location.pathname === '/login' || window.location.pathname === '/register') {
+            navigate('/sports');
+        }
+    };
 
     return (
         <Dialog
+            fullScreen
             open={true}
-            onClose={() => dispatch(ChangePage(''))}
-            aria-labelledby="alert-dialog-title"
-            aria-describedby="alert-dialog-description"
-            sx={{ zIndex: '999 !important' }}
+            onClose={handleClose}
+            sx={{
+                zIndex: 2000,
+                '& .MuiDialog-paper': {
+                    bgcolor: '#070A0F',
+                    m: 0,
+                    p: 0
+                }
+            }}
         >
-            <DialogContent sx={{ overflow: 'hidden !important' }}>
-                <AuthMetamask />
-            </DialogContent>
+            <PlayerVaultAuthContent
+                initialMode="login"
+                onClose={handleClose}
+            />
         </Dialog>
     );
 };
