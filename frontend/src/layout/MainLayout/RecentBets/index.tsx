@@ -99,7 +99,7 @@ export default function RecentBets() {
                                                     <MultibetIcon />
                                                 ) : (
                                                     <i
-                                                        className={`sportsicons sportsicon-${rBet.sport[0].SportId}`}
+                                                        className={`sportsicons sportsicon-${rBet?.sport?.[0]?.SportId || 1}`}
                                                         style={{ fontSize: '20px' }}
                                                     />
                                                 )}
@@ -116,7 +116,7 @@ export default function RecentBets() {
                                                 >
                                                     {toNumber(rBet.stake)}
                                                 </Typography>
-                                                <img width="16px" src={rBet.currency.icon} alt="icon" />
+                                                {rBet?.currency?.icon && <img width="16px" src={rBet.currency.icon} alt="icon" />}
                                                 <IconButton onClick={() => onActive(rBet?._id || '')} size="small">
                                                     {activeOdds.indexOf(rBet?._id || '') !== -1 ? (
                                                         <KeyboardArrowDownIcon />
@@ -131,7 +131,7 @@ export default function RecentBets() {
                                 <CardContent sx={{ p: 1.5 }} style={{ paddingBottom: '12px' }}>
                                     {activeOdds.indexOf(rBet?._id || '') !== -1 && (
                                         <Transitions in direction="left" type="slide">
-                                            {(rBet.bettings as any[]).map((bettting, index) => (
+                                            {((rBet?.bettings || []) as any[]).map((bettting, index) => (
                                                 <Stack key={index}>
                                                     <Stack direction="row" alignItems="center" spacing={1}>
                                                         <StatusIcon status={bettting.status} />
@@ -172,7 +172,7 @@ export default function RecentBets() {
                                             <Typography variant="body2" className="text-ellipse" color="#fff" sx={{ maxWidth: '100px' }}>
                                                 {toNumber(rBet.stake)}
                                             </Typography>
-                                            <img width="16px" src={rBet.currency.icon} alt="icon" />
+                                            {rBet?.currency?.icon && <img width="16px" src={rBet.currency.icon} alt="icon" />}
                                         </Stack>
                                     </Stack>
                                     <Stack direction="row" justifyContent="space-between">
@@ -183,7 +183,7 @@ export default function RecentBets() {
                                             <Typography variant="body2" className="text-ellipse" color="#fff" sx={{ maxWidth: '100px' }}>
                                                 {toNumber(rBet.potential)}
                                             </Typography>
-                                            <img width="16px" src={rBet.currency.icon} alt="icon" />
+                                            {rBet?.currency?.icon && <img width="16px" src={rBet.currency.icon} alt="icon" />}
                                         </Stack>
                                     </Stack>
                                 </CardContent>

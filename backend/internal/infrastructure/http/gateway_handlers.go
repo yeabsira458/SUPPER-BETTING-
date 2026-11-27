@@ -974,6 +974,8 @@ func (h *GatewayHandler) sportsMatchesHandler(w http.ResponseWriter, r *http.Req
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write([]byte(`[
 		{
+			"LeagueId": 1,
+			"LeagueName": "English Premier League",
 			"league": {"id":1,"name":"English Premier League","cc":"gb"},
 			"events": [
 				{
@@ -1005,6 +1007,8 @@ func (h *GatewayHandler) sportsMatchesHandler(w http.ResponseWriter, r *http.Req
 			]
 		},
 		{
+			"LeagueId": 2,
+			"LeagueName": "UEFA Champions League",
 			"league": {"id":2,"name":"UEFA Champions League","cc":"eu"},
 			"events": [
 				{
@@ -1049,8 +1053,8 @@ func (h *GatewayHandler) sportsRecentHistoryHandler(w http.ResponseWriter, r *ht
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write([]byte(`[
-		{"_id":"bet_01","stake":25.0,"payout":52.5,"status":"WON","odds":2.10,"type":"Single","match":"Arsenal vs Chelsea"},
-		{"_id":"bet_02","stake":50.0,"payout":0.0,"status":"LOST","odds":3.60,"type":"Single","match":"Man City vs Liverpool (Draw)"}
+		{"_id":"bet_01","stake":25.0,"payout":52.5,"potential":52.5,"status":"WON","odds":2.10,"type":"single","match":"Arsenal vs Chelsea","currency":{"icon":"assets/images/icons/SOL.png","symbol":"SOL"},"sport":[{"SportId":1}],"bettings":[{"status":"WON","eventId":"101","HomeTeam":"Arsenal","AwayTeam":"Chelsea","marketName":"1X2","oddName":"Home","odds":2.10}]},
+		{"_id":"bet_02","stake":50.0,"payout":0.0,"potential":180.0,"status":"LOST","odds":3.60,"type":"single","match":"Man City vs Liverpool (Draw)","currency":{"icon":"assets/images/icons/SOL.png","symbol":"SOL"},"sport":[{"SportId":1}],"bettings":[{"status":"LOST","eventId":"102","HomeTeam":"Man City","AwayTeam":"Liverpool","marketName":"1X2","oddName":"Draw","odds":3.60}]}
 	]`))
 }
 
@@ -1063,7 +1067,7 @@ func (h *GatewayHandler) languagesHandler(w http.ResponseWriter, r *http.Request
 func (h *GatewayHandler) adsListHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
-	_, _ = w.Write([]byte(`[]`))
+	_, _ = w.Write([]byte(`{"results":[]}`))
 }
 
 func (h *GatewayHandler) paymentMethodsHandler(w http.ResponseWriter, r *http.Request) {

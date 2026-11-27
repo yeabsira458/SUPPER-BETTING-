@@ -22,10 +22,20 @@ export default function Advertisement() {
     const [advertisements, setAdvertisements] = useState<AdvertisementProps[]>([]);
 
     useEffect(() => {
-        Axios.post('api/v3/advertisements/list', {}).then(({ data }) => {
-            setAdvertisements(data.results);
-        });
+        Axios.post('api/v3/advertisements/list', {})
+            .then(({ data }) => {
+                if (data && Array.isArray(data.results)) {
+                    setAdvertisements(data.results);
+                } else if (Array.isArray(data)) {
+                    setAdvertisements(data);
+                }
+            })
+            .catch(() => {});
     }, []);
+
+    if (!advertisements || !Array.isArray(advertisements) || advertisements.length === 0) {
+        return null;
+    }
 
     return (
         <Box

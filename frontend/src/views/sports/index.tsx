@@ -70,7 +70,7 @@ const SportsPage = () => {
     const [activeSportsData, setActiveSportsData] = useState<SportsListProps>(inintSportsData);
     const [sportsLists, setSportsLists] = useState<SportsListProps[]>([]);
     const [sportsMatchs, setSportsMatchs] = useState<SportsMatchProps[]>([]);
-    const [activeLeague, setActiveLeague] = useState<number[]>([]);
+    const [activeLeague, setActiveLeague] = useState<number[]>([1, 2]);
     const [pageLoading, setPageLoading] = useState<boolean>(true);
     const [loading, setLoading] = useState<boolean>(false);
 
