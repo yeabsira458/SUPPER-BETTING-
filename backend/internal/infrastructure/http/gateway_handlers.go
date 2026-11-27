@@ -104,6 +104,16 @@ func (h *GatewayHandler) RegisterRoutes(r *mux.Router) {
 	// AI Predictions / +EV Intelligence routes (public)
 	api.HandleFunc("/predictions/ev", h.getEVPredictionsHandler).Methods("GET")
 
+	// Sportsbook frontend endpoints
+	api.HandleFunc("/sports/lists", h.sportsListsHandler).Methods("POST", "GET", "OPTIONS")
+	api.HandleFunc("/sports/matchs", h.sportsMatchesHandler).Methods("POST", "GET", "OPTIONS")
+	api.HandleFunc("/sports/odds", h.sportsOddsHandler).Methods("POST", "GET", "OPTIONS")
+	r.HandleFunc("/api/v2/sports/live-matches", h.sportsLiveMatchesHandler).Methods("POST", "GET", "OPTIONS")
+	r.HandleFunc("/api/v2/sports/recents-history", h.sportsRecentHistoryHandler).Methods("POST", "GET", "OPTIONS")
+	r.HandleFunc("/api/v1/languages/word/", h.languagesHandler).Methods("POST", "GET", "OPTIONS")
+	r.HandleFunc("/api/v3/advertisements/list", h.adsListHandler).Methods("POST", "GET", "OPTIONS")
+	r.HandleFunc("/api/v1/payments/getPaymentMethod", h.paymentMethodsHandler).Methods("POST", "GET", "OPTIONS")
+
 	// Virtual Sports routes
 	api.HandleFunc("/virtuals/current", h.getVirtualCurrentHandler).Methods("GET")
 	api.HandleFunc("/virtuals/history", h.getVirtualHistoryHandler).Methods("GET")
@@ -946,4 +956,122 @@ func (h *GatewayHandler) getEVPredictionsHandler(w http.ResponseWriter, r *http.
 			}
 		]
 	}`))
+}
+
+func (h *GatewayHandler) sportsListsHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write([]byte(`[
+		{"_id":"sp_1","SportId":1,"SportName":"Soccer","color":"#00E676","count":12,"icon":"soccer","live":true,"upcoming":true},
+		{"_id":"sp_2","SportId":2,"SportName":"Basketball","color":"#FFB300","count":8,"icon":"basketball","live":true,"upcoming":true},
+		{"_id":"sp_3","SportId":3,"SportName":"Tennis","color":"#22C55E","count":6,"icon":"tennis","live":true,"upcoming":true},
+		{"_id":"sp_12","SportId":12,"SportName":"American Football","color":"#EF4444","count":4,"icon":"football","live":true,"upcoming":true}
+	]`))
+}
+
+func (h *GatewayHandler) sportsMatchesHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write([]byte(`[
+		{
+			"league": {"id":1,"name":"English Premier League","cc":"gb"},
+			"events": [
+				{
+					"id": 101,
+					"home": {"id":11,"name":"Arsenal","cc":"gb"},
+					"away": {"id":12,"name":"Chelsea","cc":"gb"},
+					"league": {"id":1,"name":"English Premier League"},
+					"sport_id": 1,
+					"ss": "2-1",
+					"time": 1732720000,
+					"time_status": 1,
+					"odds": {
+						"1_1": {"home_od":"2.10","draw_od":"3.40","away_od":"3.25"}
+					}
+				},
+				{
+					"id": 102,
+					"home": {"id":13,"name":"Manchester City","cc":"gb"},
+					"away": {"id":14,"name":"Liverpool","cc":"gb"},
+					"league": {"id":1,"name":"English Premier League"},
+					"sport_id": 1,
+					"ss": "1-1",
+					"time": 1732723600,
+					"time_status": 1,
+					"odds": {
+						"1_1": {"home_od":"1.95","draw_od":"3.60","away_od":"3.80"}
+					}
+				}
+			]
+		},
+		{
+			"league": {"id":2,"name":"UEFA Champions League","cc":"eu"},
+			"events": [
+				{
+					"id": 103,
+					"home": {"id":15,"name":"Real Madrid","cc":"es"},
+					"away": {"id":16,"name":"Bayern Munich","cc":"de"},
+					"league": {"id":2,"name":"UEFA Champions League"},
+					"sport_id": 1,
+					"ss": "0-0",
+					"time": 1732727200,
+					"time_status": 1,
+					"odds": {
+						"1_1": {"home_od":"2.35","draw_od":"3.50","away_od":"2.85"}
+					}
+				}
+			]
+		}
+	]`))
+}
+
+func (h *GatewayHandler) sportsOddsHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write([]byte(`{
+		"odds": {
+			"1_1": {"home_od":"2.10","draw_od":"3.40","away_od":"3.25"},
+			"1_2": {"over_od":"1.85","under_od":"1.95"}
+		}
+	}`))
+}
+
+func (h *GatewayHandler) sportsLiveMatchesHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write([]byte(`[
+		{"id":101,"home":{"name":"Arsenal"},"away":{"name":"Chelsea"},"ss":"2-1","time":1732720000,"odds":{"1_1":{"home_od":"2.10","draw_od":"3.40","away_od":"3.25"}}},
+		{"id":102,"home":{"name":"Man City"},"away":{"name":"Liverpool"},"ss":"1-1","time":1732723600,"odds":{"1_1":{"home_od":"1.95","draw_od":"3.60","away_od":"3.80"}}}
+	]`))
+}
+
+func (h *GatewayHandler) sportsRecentHistoryHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write([]byte(`[
+		{"_id":"bet_01","stake":25.0,"payout":52.5,"status":"WON","odds":2.10,"type":"Single","match":"Arsenal vs Chelsea"},
+		{"_id":"bet_02","stake":50.0,"payout":0.0,"status":"LOST","odds":3.60,"type":"Single","match":"Man City vs Liverpool (Draw)"}
+	]`))
+}
+
+func (h *GatewayHandler) languagesHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write([]byte(`{}`))
+}
+
+func (h *GatewayHandler) adsListHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write([]byte(`[]`))
+}
+
+func (h *GatewayHandler) paymentMethodsHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write([]byte(`[
+		{"id":"solana","name":"Solana (SOL)","icon":"solana"},
+		{"id":"metamask","name":"Ethereum (ETH / USDT)","icon":"metamask"},
+		{"id":"mpesa","name":"M-Pesa Mobile Money","icon":"mpesa"}
+	]`))
 }

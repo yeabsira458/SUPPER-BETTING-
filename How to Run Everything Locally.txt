@@ -1,0 +1,27 @@
+How to Run Everything Locally
+
+To launch the complete platform:
+
+1. Core Services & Database
+bash
+# Start Postgres 15, Redis 7, NATS
+docker-compose up -d
+# Run all 9 database migrations
+cd backend
+./bin/migrate.exe -dir ./migrations -action up
+2. Start Go Backend
+bash
+# Start Gateway on :8080
+./bin/gateway.exe
+3. Start Frontend Client
+bash
+cd ../frontend
+# Development mode:
+npm run dev
+# Or serve production build:
+npm run preview
+# Open http://localhost:3000 in your browser
+4. Run ML Value Scraper
+bash
+cd ../ml-engine
+python worker.py
