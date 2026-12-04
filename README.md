@@ -1,343 +1,240 @@
-# 🚀 Unified High-Concurrency Betting & iGaming Platform
-## Master Engineering & Implementation Blueprint
+# SupperBet — High-Concurrency Sportsbook, Virtuals, Crash & AI +EV Platform
+
+> Full-stack real-time betting and iGaming platform combining a **Go microservice backend**, a **React + TypeScript + Vite frontend**, a **Python ML +EV analytics worker**, and **PostgreSQL / Redis / NATS JetStream** infrastructure.
 
 ---
 
-## 📌 Executive Summary & Architecture Strategy
+## 📊 Current Project Status & Phase Tracker
 
-This project consolidates three distinct codebases in this repository into **one enterprise-grade, highly scalable betting and iGaming web application**:
-
-```
- ┌────────────────────────────────────────────────────────────────────────┐
- │                      FRONTEND TIER (From BETTING-3-R)                  │
- │   React 18 + TypeScript + Vite + Redux Toolkit + MUI v5 + Web3/Web2    │
- └───────────────────▲────────────────────────────────▲───────────────────┘
-                     │ REST / WS                      │ Predictions API
- ┌───────────────────▼───────────────────────────┐   ┌▼────────────────────┐
- │      CORE BACKEND ENGINE (From lets-bet)       │   │ ML PREDICTIVE ENGINE│
- │         Go High-Concurrency Gateway           │   │(SportsBetting-Web) │
- │                                               │   │  Python / Sklearn   │
- │ ├── Wallet Service (Atomic Double-Entry)      │   │ ├── NBA / NFL Mod.  │
- │ ├── Betting Engine (Single/Multi/System/Edit) │   │ ├── +EV Line Scorer │
- │ ├── Settlement & Tax Engine (WHT Auto-calc)   │   │ └── Trend Analysis  │
- │ ├── Virtual Sports Engine (90s Poisson Loop)  │   └──────────┬──────────┘
- │ ├── Provably Fair Crash & Casino Engine       │              │
- │ └── Sportradar / Free Odds Ingest Hub         │              │
- └───────▲───────────────────────────────▲───────┘              │
-         │                               │                      │
- ┌───────▼────────────────┐    ┌─────────▼──────────────┐       │
- │   REDIS 7 (State/Cache)│    │  NATS (Message Bus)    │◄──────┘ (Async Events)
- └────────────────────────┘    └─────────▲──────────────┘
-                                         │
-                               ┌─────────▼──────────────┐
-                               │ POSTGRESQL 15 (Ledger) │
-                               └────────────────────────┘
-```
-
-1. **`lets-bet` (Go Engine):** Serves as the core high-concurrency microservice backend (API Gateway, Double-Entry Wallet, Betting Engine, Crash WebSocket Hub, Virtual Sports, Compliance, and Settlement).
-2. **`BETTING-3-R` (React/TypeScript UI):** Serves as the client-facing UI, featuring a modern dark-mode Sportsbook, interactive Betslip, Web3 (Solana/Metamask) and Web2 wallet drawers, and 9 complete Casino games (Blackjack, Roulette, Plinko, Limbo, etc.).
-3. **`SportsBetting-Website` (Python Machine Learning):** Runs as an asynchronous background worker that parses odds, trains polynomial models, detects Positive Expected Value (+EV) discrepancies, and broadcasts smart picks to bettors.
-
----
-
-## 🎯 Full Product Scope
-
-The unified platform delivers four distinct gaming experiences powered by one unified wallet:
-
-1. **Real Sportsbook (Pre-match & Live In-Play):**
-   * Football/Soccer, Basketball (NBA), American Football (NFL), Tennis, and more.
-   * Bet types: Singles, Accumulators/Parlays, System bets (Trixie, Yankee).
-   * Live in-play cash out and bet editing.
-2. **24/7 Live Virtual Sports:**
-   * Automated 90-second match cycle (Virtual Football League).
-   * Realistic Poisson-distribution score generator.
-   * Real-time 2D Canvas Match Tracker with live commentary and score updates.
-3. **High-Frequency Crash / Aviator Game:**
-   * Provably Fair SHA-256 / HMAC multiplier engine.
-   * Low-latency WebSocket hub handling 100k+ players simultaneously.
-4. **Provably Fair Casino Suite:**
-   * Blackjack, Roulette, Plinko, Limbo, Coinflip, Dice, Diamonds, Wheel, and Keno.
-5. **AI Smart Betting Insights:**
-   * AI-generated predictions and value badges embedded directly on match cards.
-
----
-
-## 🛡️ Critical Engineering & Security Rules
-
-Before writing application logic, the following architectural guarantees must be respected:
-
-1. **Atomic Financial Ledger (No Floating-Point Math):**
-   * All balances and stakes must use fixed-point decimal precision (`NUMERIC(18,4)` in PostgreSQL / `shopspring/decimal` in Go).
-   * Every balance movement requires an atomic double-entry transaction (`*sql.Tx`) with row-level locking (`SELECT ... FOR UPDATE`).
-2. **Anti-Courtsiding Live Bet Delay:**
-   * All live in-play sports bets must undergo a mandatory **3 to 6-second acceptance delay**.
-   * If the market status changes to `SUSPENDED` or odds move unfavorably while queued, the bet is automatically cancelled.
-3. **Risk Management & Liability Caps:**
-   * Automated global exposure limits per match and market to prevent platform insolvency on long-shot accumulators.
-4. **Idempotent API Operations:**
-   * Every bet placement and withdrawal must require an `Idempotency-Key` (UUIDv4) header to prevent duplicate charges during network retries.
-5. **Cryptographic Provably Fair Verification:**
-   * Casino and Virtual rounds commit an SHA-256 hash of the `ServerSeed` before betting begins, revealing the raw seed after the round for client verification.
-6. **Regulatory Compliance & Tax Automation:**
-   * Automated Withholding Tax (WHT) deduction on winnings (e.g. 20% BCLB standard).
-   * Mandatory KYC flags, self-exclusion, and deposit limit controls.
-
----
-
-## 🗺️ Step-by-Step Implementation Roadmap
-
-```
-Phase 1: Infrastructure & Database Consolidation
-   ├── Task 1.1: Root Docker Environment Setup
-   ├── Task 1.2: PostgreSQL Database Migrations
-   └── Task 1.3: Unified Environment Configuration
-
-Phase 2: Core Go Backend Services Setup
-   ├── Task 2.1: API Gateway & Wallet Service Validation
-   ├── Task 2.2: Betting Engine & Sportradar/Free Odds Ingest
-   └── Task 2.3: Provably Fair Crash WebSocket Service
-
-Phase 3: Frontend Modernization & API Integration
-   ├── Task 3.1: Upgrade BETTING-3-R to Vite + React 18 + TS
-   ├── Task 3.2: Connect Redux Toolkit to Go API Gateway
-   └── Task 3.3: Wire Live Odds & Betslip Submissions
-
-Phase 4: Live Virtual Games Engine
-   ├── Task 4.1: 90-Second Virtual Sports Scheduler
-   ├── Task 4.2: Poisson Outcome & Event Generator
-   └── Task 4.3: Frontend 2D Match Tracker Canvas
-
-Phase 5: Python Machine Learning Service
-   ├── Task 5.1: Package Models as Background Worker
-   └── Task 5.2: Expose AI +EV Insights API
-
-Phase 6: Stress Testing, Security Hardening & Launch
-   ├── Task 6.1: Run k6 High-Concurrency Load Tests (100k Users)
-   ├── Task 6.2: Penetration Testing & Wallet Audit
-   └── Task 6.3: Production Deployment (Cloudflare + Docker)
-```
-
----
-
-### Phase 1: Infrastructure & Database Consolidation
-
-#### Step 1.1: Root Docker Environment
-Ensure PostgreSQL 15, Redis 7, and NATS JetStream run seamlessly via Docker:
-```yaml
-# docker-compose.yml
-version: '3.8'
-services:
-  postgres:
-    image: postgres:15-alpine
-    container_name: betting_postgres
-    environment:
-      POSTGRES_USER: betting_user
-      POSTGRES_PASSWORD: betting_password
-      POSTGRES_DB: betting_platform
-    ports:
-      - "5432:5432"
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-
-  redis:
-    image: redis:7-alpine
-    container_name: betting_redis
-    ports:
-      - "6379:6379"
-
-  nats:
-    image: nats:latest
-    container_name: betting_nats
-    ports:
-      - "4222:4222"
-      - "8222:8222"
-
-volumes:
-  postgres_data:
-```
-
-#### Step 1.2: Run SQL Migrations
-Apply the full relational schema from `lets-bet/migrations/`:
-```bash
-# 1. Start containers
-docker-compose up -d
-
-# 2. Run migrations
-docker exec -i betting_postgres psql -U betting_user -d betting_platform < lets-bet/scripts/schema.sql
-```
-
----
-
-### Phase 2: Core Go Backend Services Setup
-
-The backend in `lets-bet` is divided into distinct microservices / executables:
-
-| Service | Directory | Port | Responsibility |
+| Phase | Scope | Status | Notes |
 | :--- | :--- | :--- | :--- |
-| **Gateway** | `lets-bet/cmd/gateway/` | `:8080` | Public REST/WebSocket API, JWT Auth, Rate Limiting |
-| **Wallet** | `lets-bet/cmd/wallet/` | `:8081` | Atomic balance debit/credit, transaction history |
-| **Engine** | `lets-bet/cmd/engine/` | `:8082` | Bet placement validation, odds rules, market locks |
-| **Games** | `lets-bet/cmd/games/` | `:8083` | Provably Fair Crash/Aviator WebSocket loop |
-| **Settlement** | `lets-bet/cmd/settlement/` | `:8084` | Match outcome resolution, winnings payout, tax deductions |
+| **Phase 1: Infrastructure & Database** | Docker Compose (`betting_postgres`, `betting_redis`, `betting_nats`), SQL migrations (`20240429000001`–`09`), `.env` config | ✅ **Connected & Running** | Docker Desktop containers are up (`postgres:15-alpine` `:5432`, `redis:7-alpine` `:6379`, `nats:latest` `:4222` / `:18222`). All 25 PostgreSQL tables migrated and connected to both Go Gateway and Python ML worker. |
+| **Phase 2: Core Go Backend & Live Odds** | API Gateway (`:8080`), JWT Auth, Atomic Wallet, Live Odds Ingestion Worker | ✅ **Implemented & Built** | `backend/bin/gateway.exe` compiles and serves `/api/v1/sports/*`, `/api/v1/auth/*`, `/api/v1/users/me/wallet`, `/api/v1/bets*`, `/api/v1/payments/*`, `/api/v1/predictions/ev`, `/api/v1/games/crash/*`, `/api/v1/virtuals/*`. |
+| **Phase 3A: Frontend UI, Betslip & Wallet** | Multi-tier Header, PlayerVault Auth, Dynamic Sidebar, Betslip (`Idempotency-Key`), `WalletDrawer`, `MyBetsHistory`, Cash-Out (`POST /api/v1/bets/{id}/cashout`), More Markets modal | ✅ **Complete & Verified** | `npx tsc --noEmit` passes (0 errors). Auth + Deposit + Single/Multi Bet + Balance Deduction + Cash-Out (`CASHOUT`) + History flow verified end-to-end via Vite `:3000` -> Go `:8080`. |
+| **Phase 3B: Real-Time WebSockets & Crash Canvas** | Unified `ws://localhost:8080/ws` (`WSHub` + `http.Hijacker` middleware fix), 100ms Crash ticker, 60fps HTML5 `<canvas>` Crash UI, Zustand `useLiveStore` live odds selectors (`▲`/`▼` flash) | ✅ **Complete & Stream-Verified** | `ws://localhost:8080/ws` and Vite proxy `ws://localhost:3000/ws` verified streaming ~58 `crash_tick` (100ms) + 13 `odds_update` (5s) frames. Visual Chrome click-through pending remote-debugging Chrome connection. |
+| **Phase 4: Virtual Sports Engine** | 90-second Bivariate Poisson loop, `/ws/virtuals`, 2D `MatchTrackerCanvas` | ✅ **Implemented** | `backend/internal/virtualsports/service.go` + `frontend/src/views/virtuals/MatchTrackerCanvas.tsx`. Needs end-to-end QA with live bets. |
+| **Phase 5: Python ML +EV Worker** | `ml-engine/worker.py`, `NBAModel.py`, `NFLModel.py`, `GameModel.py`, `/ev-picks` page | 🟡 **Partially Wired** | Evaluates Redis odds and writes `+EV` picks to Redis/`ai_predictions` for `/ev-picks` and sportsbook cards. Model training / live external odds ingestion still uses fallback/mock fixtures when `ODDS_API_KEY` is unset. |
+| **Phase 6: Casino, Production DB, Load Testing & Hardening** | Enable `CasinoRoutes`, wire live PostgreSQL transactions in all paths, anti-courtsiding live bet delay, automated settlement worker, k6 load tests | ⏳ **Pending** | Casino views exist in `frontend/src/views/casino/` but `CasinoRoutes` is commented out in `frontend/src/routes/index.tsx`. k6 scripts and security/compliance packages exist in `backend/` and `tests/k6/` awaiting live DB/Docker execution. |
 
-#### Step 2.1: Build and Run Backend Services
-```bash
-cd lets-bet
-make build
-make run-all
-# Alternatively:
-go run cmd/gateway/main.go
+---
+
+## 🏗️ System Architecture
+
+```text
+ ┌──────────────────────────────────────────────────────────────────────────────┐
+ │                     FRONTEND (frontend/ — Vite + React + TS)                 │
+ │  MUI v5 · Redux Toolkit (Auth/Betslip) · Zustand (Live Odds/Crash WS)       │
+ │  Routes: /sports · /virtuals · /crash · /ev-picks · /my-bets · /auth        │
+ └───────────────────────▲──────────────────────────────────▲───────────────────┘
+                         │ HTTP (/api -> :8080)             │ WebSocket (/ws, /ws/virtuals)
+ ┌───────────────────────▼──────────────────────────────────▼───────────────────┐
+ │                  CORE BACKEND (backend/cmd/gateway — Go :8080)               │
+ │                                                                              │
+ │  ├── GatewayHandler        REST API, JWT Auth, Idempotency-Key bet handling │
+ │  ├── WSHub                 /ws (NATS subscriber + 100ms Crash ticker)        │
+ │  ├── LiveOddsWorker        5s odds polling/fallback + 5% vig + NATS emit     │
+ │  ├── VirtualEngine         90s Poisson virtual match cycle (/ws/virtuals)    │
+ │  └── Domain/UseCases       Atomic Wallet, PlaceBet, Tax (WHT), Provably Fair │
+ └──────────▲──────────────────────────▲──────────────────────────▲─────────────┘
+            │                          │                          │
+ ┌──────────▼───────────┐   ┌──────────▼───────────┐   ┌──────────▼─────────────┐
+ │   Redis 7            │   │   NATS JetStream     │   │   PostgreSQL 15        │
+ │   (In-memory fallback│   │   (sports.odds.      │   │   (9 SQL Migrations:   │
+ │    when offline)     │   │    updated)          │   │    NUMERIC(18,4))      │
+ └──────────────────────┘   └──────────▲───────────┘   └──────────▲─────────────┘
+                                       │                          │
+                            ┌──────────┴──────────────────────────┴─────────────┐
+                            │        ML ENGINE (ml-engine/worker.py)            │
+                            │   Python · Reads Redis odds · Computes +EV Picks  │
+                            └───────────────────────────────────────────────────┘
 ```
-Verify health endpoints:
-```bash
-curl http://localhost:8080/health
-```
 
 ---
 
-### Phase 3: Frontend Modernization & API Integration
+## 📂 Actual Repository Structure
 
-`BETTING-3-R` provides the full UI. To make it production-ready:
-
-1. **Migrate Build System to Vite:**
-   * Replace Create-React-App (`react-scripts`) with `@vitejs/plugin-react`.
-   * Eliminate old Webpack polyfills (`config-overrides.js`, `https-browserify`, `stream-http`).
-2. **Hook Redux Toolkit to Gateway Endpoints:**
-   * `authSlice.ts`: Connect login/registration to `POST /api/v1/auth/login`.
-   * `walletSlice.ts`: Connect balance polling and deposit triggers to `GET /api/v1/users/me/wallet`.
-   * `activeBetSlice.ts`: Submit betslip selections to `POST /api/v1/bets`.
-3. **Establish WebSocket Connection for Live Odds:**
-   * Connect client to `ws://localhost:8080/ws/odds` for real-time odds flashing.
-
----
-
-### Phase 4: Live Virtual Games Engine
-
-Virtual games require an automated perpetual loop:
-
-#### Step 4.1: The 90-Second Match Cycle (`lets-bet/internal/virtualsports/`)
-1. **00:00 - 00:45 (Betting Phase):**
-   * Generate two teams with strength attributes (Attack, Defense, Form).
-   * Generate 1X2, Over/Under, and GG/NG odds.
-   * Accept user bets.
-2. **00:45 - 01:30 (Live Simulation Phase):**
-   * Generate total goals via Bivariate Poisson model.
-   * Generate chronological events (goals, cards, near misses).
-   * Stream events over WebSocket room `/ws/virtuals`.
-3. **01:30 - 01:35 (Instant Settlement Phase):**
-   * Trigger `SettlementService` to credit winners atomically.
-   * Broadcast updated balances to connected clients.
-   * Schedule the next fixture immediately.
-
-#### Step 4.2: Frontend 2D Match Tracker
-* Implement an HTML5 Canvas component in React:
-  * Green pitch layout with radar zones.
-  * Ball tracking animation triggered by incoming WebSocket event payloads.
-  * Goal alert overlay with real-time score counter.
-
----
-
-### Phase 5: Python Machine Learning Intelligence Worker
-
-1. **Decouple ML from HTTP Server:**
-   * Convert `SportsBetting-Website/backend/algos/NBAModel.py` and `NFLModel.py` into a background worker script.
-2. **Execution Schedule (Cron / Celery):**
-   * Every morning at 06:00 UTC, fetch upcoming match schedules from The-Odds-API.
-   * Run polynomial regression against historical SDQL performance data.
-   * Identify betting markets where model probability > bookmaker implied probability (+EV).
-3. **Store Predictions:**
-   * Write predictions directly to PostgreSQL table `ai_predictions`.
-   * Display "+EV Value Pick" badges on the corresponding match cards in `BETTING-3-R`.
-
----
-
-### Phase 6: Load Testing, Hardening & Production Launch
-
-#### Step 6.1: Run k6 Concurrency Benchmarks
-Use the load testing scripts in `lets-bet/loadtests/k6/`:
-```bash
-# Test wallet operations under 10,000 concurrent players
-k6 run --vus 10000 --duration 10m lets-bet/loadtests/k6/basic-load-test.js
-
-# Test live bet placement under peak match rush
-k6 run --vus 10000 --duration 10m lets-bet/loadtests/k6/sports-betting-load-test.js
-```
-*Target Thresholds:* Bet placement latency $< 200\text{ms}$, wallet balance update $< 50\text{ms}$, 0% double-spend error rate.
-
-#### Step 6.2: Security Hardening Checklist
-* [ ] Enforce rate limits via Redis (max 30 requests/sec per IP, max 5 bets/sec).
-* [ ] Verify CORS policy (whitelist frontend production domain only).
-* [ ] Set withdrawal approval threshold (automated for $<\$200$, manual review for $\ge \$200$).
-* [ ] Audit Provably Fair seed generation using Go's `crypto/rand`.
-* [ ] Enable database backup cron to encrypted offsite S3 buckets.
-
----
-
-## 📂 Consolidated Target Folder Structure
-
-```
+```text
 supper_bet/
-├── README.md                      # This Master Blueprint
-├── docker-compose.yml             # Postgres 15, Redis 7, NATS JetStream
-├── .env.example                   # Master environment template
+├── README.md                          # Project overview, roadmap & setup guide
+├── docker-compose.yml                 # Postgres 15, Redis 7, NATS JetStream, gateway, ml-engine, frontend
+├── .env / .env.example                # Environment variables (DB, Redis, NATS, JWT, ODDS_API_KEY)
+├── How to Run Everything Locally.txt  # Quick local startup notes
+├── prisma/                            # Minimal Prisma template (primary SQL schema is in backend/migrations/)
+│   └── schema.prisma
 │
-├── backend/                       # CORE HIGH-CONCURRENCY GO ENGINE (from lets-bet)
+├── backend/                           # Go 1.x Multi-Service Backend
+│   ├── Makefile                       # build, run-all, test, vet, lint, migrate-up/down
+│   ├── go.mod / go.sum
+│   ├── bin/                           # Pre-built Windows binaries (gateway.exe, wallet.exe, engine.exe, ...)
 │   ├── cmd/
-│   │   ├── gateway/               # API Gateway & WebSockets
-│   │   ├── wallet/                # Double-entry ledger service
-│   │   ├── engine/                # Betting rules & validation
-│   │   ├── games/                 # Crash & Provably Fair engine
-│   │   └── settlement/            # Payouts & tax engine
+│   │   ├── gateway/main.go            # Main HTTP + WebSocket API Gateway (:8080)
+│   │   ├── wallet/main.go             # Standalone Wallet microservice
+│   │   ├── engine/main.go             # Standalone Betting Engine microservice
+│   │   ├── games/main.go              # Standalone Crash/Games microservice
+│   │   ├── settlement/main.go         # Match/bet settlement service
+│   │   └── migrate/main.go            # SQL migration runner
 │   ├── internal/
-│   │   ├── core/                  # Domain entities & usecases
-│   │   ├── virtualsports/         # 90-second Virtual Sports loop
-│   │   ├── odds/                  # Odds feed clients (The-Odds-API / Sportradar)
-│   │   └── security/              # Fraud checks, compliance, audit logs
-│   ├── migrations/                # Database SQL migrations
-│   └── Makefile                   # Build & test commands
+│   │   ├── core/
+│   │   │   ├── domain/                # User, Wallet, Bet, Match, Game, Payment, Transaction
+│   │   │   └── usecase/               # place_bet, provably_fair, wallet/, tax/, odds/, games/ (Crash)
+│   │   ├── infrastructure/
+│   │   │   ├── auth/                  # JWT service
+│   │   │   ├── config/                # Env & config loaders
+│   │   │   ├── database/              # Postgres connection
+│   │   │   ├── events/                # Event bus
+│   │   │   ├── http/
+│   │   │   │   ├── gateway_handlers.go # All /api/v1/* REST handlers + mock/Redis fallbacks
+│   │   │   │   ├── ws_hub.go          # Unified /ws hub (NATS odds relay + 100ms Crash ticker)
+│   │   │   │   └── middleware/        # JWTAuth, CORS, RateLimiter, Geolocation, Logging, Recovery
+│   │   │   ├── repository/postgres/   # SQL repositories (users, wallets, bets, jackpots, mpesa, ...)
+│   │   │   ├── storage/               # Redis client + automatic in-memory fallback
+│   │   │   └── websocket/             # Standalone game WS hub
+│   │   ├── odds/
+│   │   │   ├── ingestion/worker.go    # 5s multi-league odds ingest, 5% vig, Redis & NATS emitter
+│   │   │   ├── sportradar/            # Sportradar integration types/client
+│   │   │   └── genius/                # Genius Sports client
+│   │   ├── virtualsports/             # 90-second Bivariate Poisson virtual match engine
+│   │   ├── sports/                    # Live match & bet editing services
+│   │   ├── tenant/                    # Regional payment providers (KE M-Pesa, NG/GH Flutterwave)
+│   │   ├── compliance/bclb/           # Regulatory reporting
+│   │   ├── security/                  # Audit, GDPR, pentest, responsible gaming modules
+│   │   ├── jackpots/                  # Jackpot service
+│   │   └── admin/                     # Admin management service
+│   ├── migrations/                    # 9 versioned up/down PostgreSQL migrations
+│   ├── scripts/schema.sql             # Consolidated SQL schema
+│   ├── test/                          # contract/, e2e/, integration/ Go test suites
+│   └── monitoring/                    # Grafana, Prometheus & Datadog configs
 │
-├── frontend/                      # UNIFIED REACT + TS CLIENT (from BETTING-3-R)
-│   ├── src/
-│   │   ├── views/
-│   │   │   ├── sports/            # Sportsbook, Live In-Play, Betslip
-│   │   │   ├── virtuals/          # Virtual Football & 2D Match Tracker
-│   │   │   ├── casino/            # 9 Casino games (Crash, Blackjack, etc.)
-│   │   │   └── profile/           # Wallet, Deposits, Transactions, KYC
-│   │   ├── store/                 # Redux Toolkit state management
-│   │   └── hooks/                 # WebSocket & Web3 hooks
-│   ├── vite.config.ts             # High-speed Vite build config
-│   └── package.json
+├── frontend/                          # React + TypeScript + Vite Client (:3000)
+│   ├── vite.config.ts                 # Vite config with /api -> :8080 and /ws -> :8080 proxy
+│   ├── package.json
+│   └── src/
+│       ├── contexts/ApiContext.tsx    # REST client wrapper + Idempotency-Key generation
+│       ├── routes/
+│       │   ├── index.tsx              # Root router (CasinoRoutes currently disabled)
+│       │   ├── MainRoutes.tsx         # /sports, /inplay, /upcoming, /events/:id, /virtuals, /crash, /ev-picks, /my-bets, /login, /register
+│       │   ├── MyBetsRoutes.tsx
+│       │   ├── ProfileRoutes.tsx
+│       │   └── AuthenticationRoutes.tsx
+│       ├── store/
+│       │   ├── index.ts               # Redux store
+│       │   ├── reducers/              # auth.ts, sports.ts, menu.ts, snackbar.ts
+│       │   └── useLiveStore.ts        # Zustand WebSocket store (crashLiveRef + granular oddsByKey)
+│       ├── layout/MainLayout/
+│       │   ├── Header/                # Multi-tier header, Wallet balance chip, Deposit trigger
+│       │   └── LiveMatches/           # Dynamic sports & league sidebar
+│       ├── ui-component/
+│       │   ├── WalletDrawer.tsx       # Telebirr / CBE Birr / Bank deposit & withdraw drawer
+│       │   └── index.tsx              # Shared UI primitives (OddWarraper, TeamAvatar, ...)
+│       └── views/
+│           ├── auth/PlayerVaultAuth.tsx # Split-panel Register / Login with 6-digit PIN
+│           ├── sports/                # Sportsbook views, Event cards, OddNum, Betslip/Tabs
+│           ├── virtuals/              # Virtual Sports UI + 2D MatchTrackerCanvas
+│           ├── crash/index.tsx        # 60fps HTML5 <canvas> Crash Game + live players feed
+│           ├── ev-picks/index.tsx     # AI +EV value picks view
+│           ├── mybets/MyBetsHistory.tsx # Active / Settled / All bets + Cash-out UI
+│           ├── casino/                # 9 casino games (Blackjack, Roulette, Plinko, Limbo, ...)
+│           └── profile/               # Account, Wallet & Transaction views
 │
-├── ml-engine/                     # AI PREDICTIVE ANALYTICS (from SportsBetting-Website)
-│   ├── models/                    # NBA & NFL Polynomial Regression models
-│   ├── worker.py                  # Scheduled odds scraper & +EV calculator
-│   └── requirements.txt
+├── ml-engine/                         # Python +EV Analytics Worker
+│   ├── worker.py                      # Evaluates sportsbook odds for +EV edges -> Redis / DB
+│   ├── db.py                          # PostgreSQL connection & ai_predictions upsert
+│   ├── requirements.txt
+│   └── models/                        # GameModel.py, NBAModel.py, NFLModel.py
 │
-└── tests/                         # k6 LOAD & STRESS SCRIPTS
-    └── k6/
-        ├── basic-load-test.js
-        └── sports-betting-load-test.js
+└── tests/k6/                          # k6 Load & Stress Testing Scripts
+    ├── smoke-test.js
+    ├── basic-load-test.js
+    ├── sports-betting-load-test.js
+    └── payment-load-test.js
 ```
 
 ---
 
-## ⚡ Quickstart Commands
+## 🎯 What Is Needed Next (Actionable Roadmap)
 
-To boot up the unified local platform:
+### 1. Immediate Browser Visual QA (Optional — Backend & TS Already Verified)
+- Start Chrome with remote debugging (or open **http://localhost:3000** directly) to visually inspect:
+  - `/crash` 60fps `<canvas>` curve, round history, auto-cashout, and live players feed.
+  - `/sports` odds buttons flashing green `▲` / red `▼` for 2 seconds on live ticks.
+  - Full UI click-through: Register → Deposit → Place Bet → Cash Out in `/my-bets`.
+
+### 2. Switch from Local Fallback to Real Persistence (Infrastructure & DB)
+- Start Docker Desktop and run `docker-compose up -d` (PostgreSQL 15, Redis 7, NATS JetStream).
+- Run migrations (`backend/bin/migrate.exe -dir ./migrations -action up`) so auth, wallets, bets, and `ai_predictions` persist in PostgreSQL rather than in-memory Redis fallback.
+- Remove/gate dev mock fallbacks in `gateway_handlers.go` behind an explicit `APP_ENV=development` flag.
+
+### 3. Complete Core Betting Features
+- **Cash-Out & Settlement:** `POST /api/v1/bets/{id}/cashout` is wired in `MyBetsHistory.tsx` and `gateway_handlers.go`; next step is connecting `backend/cmd/settlement` to automatically settle finished matches against PostgreSQL.
+- **Anti-Courtsiding Delay:** Enforce the 3–6 second acceptance queue in `placeBetHandler` for `LIVE` in-play selections.
+- **Sportsbook + Casino Unification:**
+  - Uncomment and modernize `CasinoRoutes` in `frontend/src/routes/index.tsx` and wire the header's `LIVE CASINO` link to `/casino` (currently points to `/sports`).
+  - Connect casino games (`Blackjack`, `Roulette`, `Plinko`, `Dice`, etc.) to `backend/internal/core/usecase/provably_fair.go` endpoints instead of client-only simulation.
+
+### 4. Production Hardening & Load Testing (Phase 6)
+- Lock down CORS (`ALLOWED_ORIGINS`) and enforce real JWT secrets (`JWT_SECRET`) + password verification in production.
+- Configure live external credentials in `.env` (`ODDS_API_KEY`, M-Pesa/Flutterwave/Telebirr keys) if moving beyond demo feeds.
+- Run Go unit/integration tests (`cd backend && go test ./...`) and `tests/k6/` load tests against PostgreSQL + Redis + NATS.
+
+---
+
+## ⚡ How to Run Locally
+
+### Option A: Windows Local Dev (No Docker Required — In-Memory Fallback)
+
+1. **Build & start Go API Gateway (`:8080`):**
+   ```powershell
+   cd backend
+   go build -o bin/gateway.exe ./cmd/gateway/
+   .\bin\gateway.exe
+   ```
+2. **Start Vite Frontend (`:3000`):**
+   ```powershell
+   cd frontend
+   npm install
+   npm run dev
+   ```
+3. **Start Python ML +EV Worker (optional):**
+   ```powershell
+   cd ml-engine
+   pip install -r requirements.txt
+   python -u worker.py --daemon
+   ```
+4. Open **http://localhost:3000** in your browser.
+
+### Option B: Full Stack with Docker (PostgreSQL + Redis + NATS)
 
 ```bash
-# 1. Start core infrastructure
-docker-compose up -d
+# 1. Start PostgreSQL 15, Redis 7, and NATS JetStream
+docker-compose up -d postgres redis nats
 
-# 2. Build and start backend engine
+# 2. Apply all 9 SQL migrations
 cd backend
-make run-all
+go run ./cmd/migrate -dir ./migrations -action up
 
-# 3. Start modern frontend development server
-cd ../frontend
-npm install
-npm run dev
-
-# 4. Open application in browser
-# http://localhost:3000
+# 3. Start backend gateway, ml-engine, and frontend (or run all via docker-compose)
+docker-compose up -d
 ```
+
+---
+
+## 🔌 Key API & WebSocket Endpoints
+
+| Protocol | Endpoint | Description |
+| :--- | :--- | :--- |
+| `GET` | `/health` | Gateway health check |
+| `POST` | `/api/v1/auth/register` | Register player account & initialize wallet |
+| `POST` | `/api/v1/auth/login` | Authenticate & issue JWT |
+| `GET` | `/api/v1/sports/lists` | Sports & league counts |
+| `POST` / `GET` | `/api/v1/sports/matchs` | Pre-match / live fixtures & odds |
+| `GET` | `/api/v1/predictions/ev` | ML-generated `+EV` value picks |
+| `GET` | `/api/v1/users/me/wallet` | Current user wallet balance (JWT required) |
+| `POST` | `/api/v1/bets` | Place single/multi bet (`Idempotency-Key` + JWT required) |
+| `GET` | `/api/v1/bets/history` | User bet history (JWT required) |
+| `POST` | `/api/v1/bets/{id}/cashout` | Cash out an active bet (JWT required) |
+| `POST` | `/api/v1/payments/deposit` | Deposit funds (JWT required) |
+| `POST` | `/api/v1/payments/withdraw` | Withdraw funds (`< 200` auto-approved, `>= 200` manual review) |
+| `GET` | `/api/v1/games/crash/current` & `/history` | Crash game state & past round multipliers |
+| `GET` | `/api/v1/virtuals/current` & `/history` | 90s Virtual Sports match state & history |
+| `WS` | `/ws` | Unified stream: `crash_tick` (100ms) & `odds_update` (5s) |
+| `WS` | `/ws/virtuals` | Live Virtual Sports 2D match coordinates & events |

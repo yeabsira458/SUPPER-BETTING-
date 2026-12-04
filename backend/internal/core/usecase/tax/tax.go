@@ -89,13 +89,22 @@ func New(regimes ...Regime) (*Engine, error) {
 // Rates are per Kenya Finance Act 2023 and subsequent amendments:
 // 15% excise on stake, 20% WHT on winnings with no de-minimis threshold.
 func Default() (*Engine, error) {
-	return New(Regime{
-		CountryCode:       "KE",
-		StakeTaxRate:      decimal.NewFromFloat(0.15),
-		WinningsTaxRate:   decimal.NewFromFloat(0.20),
-		WinningsThreshold: decimal.Zero,
-		Currency:          "KES",
-	})
+	return New(
+		Regime{
+			CountryCode:       "KE",
+			StakeTaxRate:      decimal.NewFromFloat(0.15),
+			WinningsTaxRate:   decimal.NewFromFloat(0.20),
+			WinningsThreshold: decimal.Zero,
+			Currency:          "KES",
+		},
+		Regime{
+			CountryCode:       "ET",
+			StakeTaxRate:      decimal.Zero,
+			WinningsTaxRate:   decimal.NewFromFloat(0.15),
+			WinningsThreshold: decimal.Zero,
+			Currency:          "ETB",
+		},
+	)
 }
 
 // Regime looks up the regime for a country. The second return is false when

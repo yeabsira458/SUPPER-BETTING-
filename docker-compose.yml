@@ -38,7 +38,7 @@ services:
     command: ["-js", "-m", "8222"]
     ports:
       - "4222:4222"   # Client connections
-      - "8222:8222"   # HTTP monitoring dashboard
+      - "18222:8222"  # HTTP monitoring dashboard (avoids Windows reserved 8222)
 
   # ─── Core Go API Gateway & WebSockets ──────────────────────────────────────
   gateway:

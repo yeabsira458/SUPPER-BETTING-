@@ -286,7 +286,7 @@ def run_pipeline():
     r = get_redis_client()
     if r and len(detected_picks) > 0:
         try:
-            r.set("predictions:ev", json.dumps({"predictions": detected_picks}), ex=900)
+            r.set("predictions:ev", json.dumps({"predictions": detected_picks}, default=str), ex=900)
             logger.info(f"Persisted {len(detected_picks)} +EV picks directly to Redis 7 (`predictions:ev`).")
         except Exception as e:
             logger.warning(f"Could not persist +EV picks to Redis: {e}")

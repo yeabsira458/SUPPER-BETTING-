@@ -108,7 +108,7 @@ export const PlayerVaultAuthContent = ({
                     Login({
                         user: data.user || { full_name: fullName, phone_number: fullPhone, currency: 'ETB' },
                         token: data.token || data.access_token || 'mock_token',
-                        balance: 1000
+                        balance: data.balance ?? 1000
                     })
                 );
 
@@ -129,7 +129,7 @@ export const PlayerVaultAuthContent = ({
                     Login({
                         user: data.user || { full_name: 'Ethiopian Player', phone_number: fullPhone, currency: 'ETB' },
                         token: data.token || data.access_token || 'mock_token',
-                        balance: 1250
+                        balance: data.balance ?? 1000
                     })
                 );
 

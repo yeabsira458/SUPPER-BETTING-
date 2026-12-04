@@ -68,7 +68,7 @@ const Event = ({ event, activeSports, isLive }: EventProps) => {
                             active={checkActive(betslipData, marketOne.id, OddTypes.Home)}
                         >
                             <Typography className="odd-attr">Home</Typography>
-                            <OddNum odd={marketOne.home_od} />
+                            <OddNum odd={marketOne.home_od} liveKey={`${event.id}:${marketOne.marketId || '1_1'}:home_od`} />
                         </OddWarraper>
                         <OddWarraper
                             gridColumn="span 4"
@@ -77,7 +77,7 @@ const Event = ({ event, activeSports, isLive }: EventProps) => {
                             active={checkActive(betslipData, marketOne.id, OddTypes.Draw)}
                         >
                             <Typography className="odd-attr">Draw</Typography>
-                            <OddNum odd={marketOne.draw_od} />
+                            <OddNum odd={marketOne.draw_od} liveKey={`${event.id}:${marketOne.marketId || '1_1'}:draw_od`} />
                         </OddWarraper>
                         <OddWarraper
                             gridColumn="span 4"
@@ -86,7 +86,7 @@ const Event = ({ event, activeSports, isLive }: EventProps) => {
                             active={checkActive(betslipData, marketOne.id, OddTypes.Away)}
                         >
                             <Typography className="odd-attr">Away</Typography>
-                            <OddNum odd={marketOne.away_od} />
+                            <OddNum odd={marketOne.away_od} liveKey={`${event.id}:${marketOne.marketId || '1_1'}:away_od`} />
                         </OddWarraper>
                     </>
                 </>
@@ -103,7 +103,7 @@ const Event = ({ event, activeSports, isLive }: EventProps) => {
                             active={checkActive(betslipData, marketOne.id, OddTypes.Home)}
                         >
                             <Typography className="odd-attr">Money Line</Typography>
-                            <OddNum odd={marketOne.home_od} />
+                            <OddNum odd={marketOne.home_od} liveKey={`${event.id}:${marketOne.marketId || '1_1'}:home_od`} />
                         </OddWarraper>
                         <OddWarraper
                             gridColumn="span 6"
@@ -112,7 +112,7 @@ const Event = ({ event, activeSports, isLive }: EventProps) => {
                             active={checkActive(betslipData, marketOne.id, OddTypes.Away)}
                         >
                             <Typography className="odd-attr">Money Line</Typography>
-                            <OddNum odd={marketOne.away_od} />
+                            <OddNum odd={marketOne.away_od} liveKey={`${event.id}:${marketOne.marketId || '1_1'}:away_od`} />
                         </OddWarraper>
                     </>
                 </>
@@ -143,7 +143,7 @@ const Event = ({ event, activeSports, isLive }: EventProps) => {
                     active={checkActive(betslipData, mTwoObj.id, OddTypes.Over)}
                 >
                     <Typography className="odd-attr">Over 2.5</Typography>
-                    <OddNum odd={overVal} />
+                    <OddNum odd={overVal} liveKey={`${event.id}:${mTwoObj.marketId || '1_2'}:over_od`} />
                 </OddWarraper>
                 <OddWarraper
                     gridColumn="span 6"
@@ -152,7 +152,7 @@ const Event = ({ event, activeSports, isLive }: EventProps) => {
                     active={checkActive(betslipData, mTwoObj.id, OddTypes.Under)}
                 >
                     <Typography className="odd-attr">Under 2.5</Typography>
-                    <OddNum odd={underVal} />
+                    <OddNum odd={underVal} liveKey={`${event.id}:${mTwoObj.marketId || '1_2'}:under_od`} />
                 </OddWarraper>
             </>
         );
@@ -177,7 +177,7 @@ const Event = ({ event, activeSports, isLive }: EventProps) => {
                     active={checkActive(betslipData, mThreeObj.id, OddTypes.Home)}
                 >
                     <Typography className="odd-attr">GG (Yes)</Typography>
-                    <OddNum odd={ggVal} />
+                    <OddNum odd={ggVal} liveKey={`${event.id}:${mThreeObj.marketId || '1_3'}:home_od`} />
                 </OddWarraper>
                 <OddWarraper
                     gridColumn="span 6"
@@ -186,7 +186,7 @@ const Event = ({ event, activeSports, isLive }: EventProps) => {
                     active={checkActive(betslipData, mThreeObj.id, OddTypes.Away)}
                 >
                     <Typography className="odd-attr">NG (No)</Typography>
-                    <OddNum odd={ngVal} />
+                    <OddNum odd={ngVal} liveKey={`${event.id}:${mThreeObj.marketId || '1_3'}:away_od`} />
                 </OddWarraper>
             </>
         );

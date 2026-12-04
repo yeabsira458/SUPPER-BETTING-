@@ -2,16 +2,15 @@ import { lazy } from 'react';
 
 import MainLayout from 'layout/MainLayout';
 import Loadable from 'ui-component/Loadable';
-
-const SportsPage = Loadable(lazy(() => import('views/sports')));
+import SportsPage from 'views/sports';
+import MyBetsHistory from 'views/mybets/MyBetsHistory';
+import PlayerVaultAuth from 'views/auth/PlayerVaultAuth';
 const InplayPage = Loadable(lazy(() => import('views/sports/inplay')));
 const UpcomingPage = Loadable(lazy(() => import('views/sports/upcoming')));
 const EventsPage = Loadable(lazy(() => import('views/sports/events')));
 const VirtualsPage = Loadable(lazy(() => import('views/virtuals')));
 const CrashPage = Loadable(lazy(() => import('views/crash')));
 const EVPicksPage = Loadable(lazy(() => import('views/ev-picks')));
-const LoginPage = Loadable(lazy(() => import('views/auth/Login')));
-const RegisterPage = Loadable(lazy(() => import('views/auth/Register')));
 
 const MainRoutes = {
     path: '/',
@@ -66,12 +65,20 @@ const MainRoutes = {
             element: <EVPicksPage />
         },
         {
+            path: '/my-bets',
+            element: <MyBetsHistory />
+        },
+        {
             path: '/login',
-            element: <LoginPage />
+            element: <PlayerVaultAuth initialMode="login" />
         },
         {
             path: '/register',
-            element: <RegisterPage />
+            element: <PlayerVaultAuth initialMode="register" />
+        },
+        {
+            path: '/auth',
+            element: <PlayerVaultAuth />
         }
     ]
 };

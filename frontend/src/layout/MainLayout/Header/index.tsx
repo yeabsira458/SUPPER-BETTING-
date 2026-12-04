@@ -38,6 +38,7 @@ import { ChangePage, openDrawer } from 'store/reducers/menu';
 import ProfileSection from './ProfileSection';
 import BetslipSection from './BetslipSection';
 import Logo1Img from 'assets/images/logo/logo.png';
+import WalletDrawer from 'ui-component/WalletDrawer';
 
 // Inline Gold Coin SVG Icon for balance
 const HeaderCoinIcon = ({ size = 16 }: { size?: number }) => (
@@ -103,6 +104,7 @@ const Header = () => {
     const [moreAnchorEl, setMoreAnchorEl] = useState<null | HTMLElement>(null);
     const [langAnchorEl, setLangAnchorEl] = useState<null | HTMLElement>(null);
     const [currentLang, setCurrentLang] = useState<string>('ENGLISH');
+    const [walletOpen, setWalletOpen] = useState<boolean>(false);
 
     useEffect(() => {
         const updateTime = () => {
@@ -120,7 +122,7 @@ const Header = () => {
             id: 'deposit',
             label: 'DEPOSIT',
             icon: <IconWallet size="16px" />,
-            action: () => (isLoggedIn ? navigate('/user/wallet') : dispatch(ChangePage('login')))
+            action: () => (isLoggedIn ? setWalletOpen(true) : dispatch(ChangePage('login')))
         },
         {
             id: 'virtuals',
@@ -450,7 +452,7 @@ const Header = () => {
                         <MenuItem
                             onClick={() => {
                                 setMoreAnchorEl(null);
-                                dispatch(ChangePage('bets'));
+                                navigate('/my-bets');
                             }}
                         >
                             📊 My Bets History
@@ -487,7 +489,7 @@ const Header = () => {
                                     </Stack>
                                 </Button>
                                 <Button
-                                    onClick={() => navigate('/user/wallet')}
+                                    onClick={() => setWalletOpen(true)}
                                     sx={{
                                         bgcolor: '#00E676',
                                         color: '#0B0E14',
@@ -585,7 +587,7 @@ const Header = () => {
                 <Stack direction="row" spacing={3} alignItems="center">
                     {/* SportBetHistory */}
                     <Box
-                        onClick={() => dispatch(ChangePage('bets'))}
+                        onClick={() => navigate('/my-bets')}
                         sx={{
                             display: 'flex',
                             alignItems: 'center',
@@ -759,6 +761,7 @@ const Header = () => {
                     </MenuItem>
                 </Menu>
             </Box>
+            <WalletDrawer open={walletOpen} onClose={() => setWalletOpen(false)} />
         </Box>
     );
 };

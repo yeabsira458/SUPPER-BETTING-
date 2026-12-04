@@ -46,7 +46,7 @@ import { toNumber } from 'utils/number';
 import { abbreviate, addRemoveBetslip, convertHandicap, getTeaserData } from 'utils/sports';
 
 import { useDispatch, useSelector } from 'store';
-// import { ChangePage } from 'store/reducers/menu';
+import { UpdateBalance } from 'store/reducers/auth';
 import { clearAll, setBetslip } from 'store/reducers/sports';
 
 import Transitions from 'ui-component/extended/Transitions';
@@ -313,13 +313,18 @@ const BetTabs = () => {
                     setResult(data.data.data);
                 }
                 setBetsId(data.betsId);
+                if (data.new_balance !== undefined) {
+                    dispatch(UpdateBalance(Number(data.new_balance)));
+                } else {
+                    dispatch(UpdateBalance(Math.max(0, Number(balance) - Number(stake))));
+                }
                 setAmount(0);
                 setIsbet(true);
                 setLoading(false);
                 snackbar(formatMessage({ id: 'Submit successfully!' }));
                 Axios.post('api/v2/sports/recents-history').then(({ data }) => {
                     dispatch(setRecentBets(data));
-                });
+                }).catch(() => {});
             })
             .catch(() => {
                 setLoading(false);

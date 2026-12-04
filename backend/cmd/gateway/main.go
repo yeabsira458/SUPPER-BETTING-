@@ -153,6 +153,10 @@ func main() {
 	virtualEngine := virtualsports.NewVirtualEngine(nil, nil)
 	go virtualEngine.StartLoop(ctx)
 
+	// Initialize WebSocket Hub (NATS JetStream subscriber + 100ms Crash game ticker)
+	wsHub := gatewayhttp.NewWSHub()
+	wsHub.Start(ctx, cfg.NATS.URL)
+
 	// Initialize Live Odds Ingestion Worker (Polls The Odds API / multi-league generator, applies 5% vig, persists to Redis 7, emits to NATS JetStream)
 	oddsWorker := ingestion.NewLiveOddsWorker(ingestion.IngestionConfig{
 		OddsAPIKey:   os.Getenv("ODDS_API_KEY"),
@@ -160,6 +164,12 @@ func main() {
 		HouseMargin:  0.05,
 		NatsURL:      cfg.NATS.URL,
 	}, redisCache)
+	oddsWorker.SetOnUpdate(func(ev ingestion.OddsUpdateEvent) {
+		wsHub.Broadcast(map[string]any{
+			"type": "odds_update",
+			"data": ev,
+		})
+	})
 	oddsWorker.Start(ctx)
 	defer oddsWorker.Stop()
 
@@ -175,6 +185,7 @@ func main() {
 		Cache:         redisCache,
 		VirtualEngine: virtualEngine,
 		OddsWorker:    oddsWorker,
+		WSHub:         wsHub,
 	})
 	gatewayHandler.RegisterRoutes(r)
 

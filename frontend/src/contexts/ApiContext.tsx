@@ -109,8 +109,8 @@ export const APIProvider = ({ children }: { children: React.ReactElement }) => {
         return res;
     };
 
-    const deposit = async () => {
-        const res = await axios.post('/api/v1/payments/deposit', { userId, currencyId, balanceId });
+    const deposit = async (amount?: number) => {
+        const res = await axios.post('/api/v1/payments/deposit', { amount: amount || 100, userId, currencyId, balanceId });
         return res;
     };
 

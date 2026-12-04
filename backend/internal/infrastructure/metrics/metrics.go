@@ -4,6 +4,9 @@
 package metrics
 
 import (
+	"bufio"
+	"fmt"
+	"net"
 	"net/http"
 	"strconv"
 	"sync"
@@ -122,4 +125,13 @@ type statusWriter struct {
 func (s *statusWriter) WriteHeader(code int) {
 	s.once.Do(func() { s.status = code })
 	s.ResponseWriter.WriteHeader(code)
+}
+
+func (s *statusWriter) Hijack() (net.Conn, *bufio.ReadWriter, error) {
+	h, ok := s.ResponseWriter.(http.Hijacker)
+	if !ok {
+		return nil, nil, fmt.Errorf("underlying ResponseWriter does not implement http.Hijacker")
+	}
+	s.hijacked = true
+	return h.Hijack()
 }

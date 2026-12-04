@@ -103,10 +103,18 @@ type LiveOddsWorker struct {
 	natsConn   *nats.Conn
 	jetStream  nats.JetStreamContext
 	httpClient *http.Client
+	onUpdate   func(OddsUpdateEvent)
 	mu         sync.RWMutex
 	activeData map[int][]LeagueGroup // keyed by sportID
 	running    bool
 	stopChan   chan struct{}
+}
+
+// SetOnUpdate registers an in-process callback invoked whenever odds update (used when NATS is offline).
+func (w *LiveOddsWorker) SetOnUpdate(fn func(OddsUpdateEvent)) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.onUpdate = fn
 }
 
 // NewLiveOddsWorker initializes the ingestion worker
@@ -381,7 +389,7 @@ func (w *LiveOddsWorker) generateOrDriftMultiLeagueData() map[int][]LeagueGroup 
 				IsEVPositive: true,
 				EVPick: map[string]any{
 					"event_id":       "101",
-					"badge_label":    "+EV Pick · 8.2% Edge",
+					"badge_label":    "+EV Pick - 8.2% Edge",
 					"best_bet_type":  "Arsenal Moneyline",
 					"best_bet_edge":  0.0825,
 					"model_prob":     0.54,
@@ -447,7 +455,7 @@ func (w *LiveOddsWorker) generateOrDriftMultiLeagueData() map[int][]LeagueGroup 
 				IsEVPositive: true,
 				EVPick: map[string]any{
 					"event_id":       "201",
-					"badge_label":    "+EV Pick · 6.5% Edge",
+					"badge_label":    "+EV Pick - 6.5% Edge",
 					"best_bet_type":  "Over 2.5 Goals",
 					"best_bet_edge":  0.065,
 					"model_prob":     0.58,
@@ -537,7 +545,7 @@ func (w *LiveOddsWorker) generateOrDriftMultiLeagueData() map[int][]LeagueGroup 
 				IsEVPositive: true,
 				EVPick: map[string]any{
 					"event_id":       "401",
-					"badge_label":    "+EV Pick · 8.2% Edge",
+					"badge_label":    "+EV Pick - 8.2% Edge",
 					"best_bet_type":  "Boston Celtics Moneyline",
 					"best_bet_edge":  0.0823,
 					"model_prob":     0.555,
@@ -561,7 +569,7 @@ func (w *LiveOddsWorker) generateOrDriftMultiLeagueData() map[int][]LeagueGroup 
 				IsEVPositive: true,
 				EVPick: map[string]any{
 					"event_id":       "402",
-					"badge_label":    "+EV Pick · 9.1% Edge",
+					"badge_label":    "+EV Pick - 9.1% Edge",
 					"best_bet_type":  "Denver Nuggets Moneyline",
 					"best_bet_edge":  0.0912,
 					"model_prob":     0.620,
@@ -654,7 +662,7 @@ func (w *LiveOddsWorker) generateOrDriftMultiLeagueData() map[int][]LeagueGroup 
 				IsEVPositive: true,
 				EVPick: map[string]any{
 					"event_id":       "601",
-					"badge_label":    "+EV Pick · 8.1% Edge",
+					"badge_label":    "+EV Pick - 8.1% Edge",
 					"best_bet_type":  "Kansas City Chiefs Moneyline",
 					"best_bet_edge":  0.0815,
 					"model_prob":     0.515,
@@ -750,9 +758,13 @@ func (w *LiveOddsWorker) persistToRedis(ctx context.Context, data map[int][]Leag
 	}
 }
 
-// publishToNATS publishes odds update payloads to JetStream
+// publishToNATS publishes odds update payloads to JetStream (and invokes in-process callback when NATS is offline)
 func (w *LiveOddsWorker) publishToNATS(data map[int][]LeagueGroup) {
-	if w.natsConn == nil {
+	w.mu.RLock()
+	cb := w.onUpdate
+	w.mu.RUnlock()
+
+	if w.natsConn == nil && cb == nil {
 		return
 	}
 
@@ -769,6 +781,12 @@ func (w *LiveOddsWorker) publishToNATS(data map[int][]LeagueGroup) {
 					AwayTeam:  ev.Away.Name,
 					Odds:      oddsBytes,
 					SS:        ev.SS,
+				}
+				if w.natsConn == nil {
+					if cb != nil {
+						cb(eventPayload)
+					}
+					continue
 				}
 				bytes, err := json.Marshal(eventPayload)
 				if err != nil {
