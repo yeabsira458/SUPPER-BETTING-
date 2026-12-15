@@ -5,6 +5,7 @@ import Loadable from 'ui-component/Loadable';
 import SportsPage from 'views/sports';
 import MyBetsHistory from 'views/mybets/MyBetsHistory';
 import PlayerVaultAuth from 'views/auth/PlayerVaultAuth';
+import PaymentApprovals from 'views/admin/PaymentApprovals';
 const InplayPage = Loadable(lazy(() => import('views/sports/inplay')));
 const UpcomingPage = Loadable(lazy(() => import('views/sports/upcoming')));
 const EventsPage = Loadable(lazy(() => import('views/sports/events')));
@@ -67,6 +68,10 @@ const MainRoutes = {
         {
             path: '/my-bets',
             element: <MyBetsHistory />
+        },
+        {
+            path: '/admin/payments',
+            element: <PaymentApprovals />
         },
         {
             path: '/login',

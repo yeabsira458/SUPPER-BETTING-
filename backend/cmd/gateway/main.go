@@ -23,6 +23,9 @@ import (
 	"github.com/betting-platform/internal/infrastructure/storage"
 	"github.com/betting-platform/internal/infrastructure/tracing"
 	"github.com/betting-platform/internal/odds/ingestion"
+	"github.com/betting-platform/internal/payments"
+	"github.com/betting-platform/internal/settlement"
+	"github.com/betting-platform/internal/sports"
 	"github.com/betting-platform/internal/virtualsports"
 	"github.com/gorilla/mux"
 )
@@ -65,7 +68,6 @@ func main() {
 	} else {
 		defer db.Close()
 	}
-
 	// Initialize Redis cache (with resilient fallback if Redis is offline)
 	redisCache := storage.NewRedisCacheWithFallback(storage.RedisConfig{
 		Host:     cfg.Redis.Host,
@@ -114,6 +116,20 @@ func main() {
 		taxEng, _ = tax.Default()
 		placeBetUC = usecase.NewPlaceBetUseCase(betRepo, walletSvc, userRepo, taxEng)
 	}
+
+	// ── Payment services ──────────────────────────────────────────────────────
+	paymentCfg := payments.LoadConfig()
+	var (
+		mpesaRepo *postgres.MPesaDepositRepository
+		fwRepo    *postgres.FlutterwaveDepositRepository
+	)
+	if db != nil {
+		mpesaRepo = postgres.NewMPesaDepositRepository(db)
+		fwRepo = postgres.NewFlutterwaveDepositRepository(db)
+	}
+	depositSvc, withdrawalSvc, paymentsProviders := payments.BuildAll(
+		paymentCfg, db, walletSvc, mpesaRepo, fwRepo,
+	)
 
 	jwtSecret := cfg.JWT.Secret
 	if jwtSecret == "" {
@@ -164,6 +180,9 @@ func main() {
 		HouseMargin:  0.05,
 		NatsURL:      cfg.NATS.URL,
 	}, redisCache)
+	if db != nil {
+		oddsWorker.SetDB(db) // enables match/market persistence to PostgreSQL
+	}
 	oddsWorker.SetOnUpdate(func(ev ingestion.OddsUpdateEvent) {
 		wsHub.Broadcast(map[string]any{
 			"type": "odds_update",
@@ -173,19 +192,37 @@ func main() {
 	oddsWorker.Start(ctx)
 	defer oddsWorker.Stop()
 
+	// ── Settlement worker ────────────────────────────────────────────────────
+	settlementCfg := settlement.DefaultConfig(os.Getenv("ODDS_API_KEY"), cfg.Tenant.DefaultCountry)
+	settlementWorker := settlement.NewSettlementWorker(settlementCfg, db, walletSvc, taxEng, redisCache)
+	settlementWorker.Start(ctx)
+	defer settlementWorker.Stop()
+
+	// ── Live in-play bet queue (anti-courtsiding + liability cap) ─────────────
+	liveBetQueueCfg := sports.DefaultLiveBetQueueConfig()
+	var liveBetQueue *sports.LiveBetQueue
+	if placeBetUC != nil {
+		liveBetQueue = sports.NewLiveBetQueue(liveBetQueueCfg, placeBetUC, redisCache)
+		liveBetQueue.Start(ctx)
+	}
+
 	// Register full Gateway HTTP handlers
 	gatewayHandler := gatewayhttp.NewGatewayHandler(gatewayhttp.GatewayConfig{
-		DB:            db,
-		UserRepo:      userRepo,
-		WalletRepo:    walletRepo,
-		WalletSvc:     walletSvc,
-		BetRepo:       betRepo,
-		PlaceBetUC:    placeBetUC,
-		JWTService:    jwtService,
-		Cache:         redisCache,
-		VirtualEngine: virtualEngine,
-		OddsWorker:    oddsWorker,
-		WSHub:         wsHub,
+		DB:                db,
+		UserRepo:          userRepo,
+		WalletRepo:        walletRepo,
+		WalletSvc:         walletSvc,
+		BetRepo:           betRepo,
+		PlaceBetUC:        placeBetUC,
+		JWTService:        jwtService,
+		Cache:             redisCache,
+		VirtualEngine:     virtualEngine,
+		OddsWorker:        oddsWorker,
+		WSHub:             wsHub,
+		DepositSvc:        depositSvc,
+		WithdrawalSvc:     withdrawalSvc,
+		PaymentsProviders: paymentsProviders,
+		LiveBetQueue:      liveBetQueue,
 	})
 	gatewayHandler.RegisterRoutes(r)
 

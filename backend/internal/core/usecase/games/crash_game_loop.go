@@ -128,6 +128,10 @@ func (e *CrashGameEngine) crashGameInternal() {
 	e.crashGame(context.Background(), currentOdds)
 	e.settleBets(context.Background())
 
+	// Reveal the server seed now that the round is over so players can verify
+	// the provably-fair commitment published before the round started.
+	e.RevealServerSeed(context.Background(), currentGame.ID, currentGame.ServerSeed)
+
 	state := &GameState{
 		Status: domain.GameStatusWaiting,
 	}

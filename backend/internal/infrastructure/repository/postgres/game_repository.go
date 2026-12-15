@@ -131,3 +131,14 @@ func (r *GameRepository) GetActive(ctx context.Context) ([]*domain.Game, error) 
 
 	return games, nil
 }
+
+// RevealServerSeed writes the server seed to the games row after crash so
+// players can verify the provably-fair commitment.  The seed is stored as an
+// empty string in the DB at round start; only the hash is public until reveal.
+func (r *GameRepository) RevealServerSeed(ctx context.Context, id uuid.UUID, serverSeed string) error {
+	_, err := r.db.ExecContext(ctx,
+		`UPDATE games SET server_seed = $1 WHERE id = $2 AND status = 'CRASHED'`,
+		serverSeed, id,
+	)
+	return err
+}

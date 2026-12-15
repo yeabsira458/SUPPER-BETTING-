@@ -109,8 +109,12 @@ export const APIProvider = ({ children }: { children: React.ReactElement }) => {
         return res;
     };
 
-    const deposit = async (amount?: number) => {
-        const res = await axios.post('/api/v1/payments/deposit', { amount: amount || 100, userId, currencyId, balanceId });
+    const deposit = async (payload?: number | { amount: number; method?: string; sender_account?: string; reference_id?: string }) => {
+        const body =
+            typeof payload === 'object' && payload !== null
+                ? { ...payload, userId, currencyId, balanceId }
+                : { amount: payload || 100, userId, currencyId, balanceId };
+        const res = await axios.post('/api/v1/payments/deposit', body);
         return res;
     };
 
@@ -124,8 +128,17 @@ export const APIProvider = ({ children }: { children: React.ReactElement }) => {
         return res;
     };
 
-    const withdrawal = async (address: string, method: number, amount: number) => {
-        const res = await axios.post('/api/v1/payments/withdraw', { userId, currencyId, balanceId, address, method, amount });
+    const withdrawal = async (address: string, method: number | string, amount: number, accountName?: string) => {
+        const res = await axios.post('/api/v1/payments/withdraw', {
+            userId,
+            currencyId,
+            balanceId,
+            address,
+            account: address,
+            account_name: accountName,
+            method,
+            amount
+        });
         return res;
     };
 

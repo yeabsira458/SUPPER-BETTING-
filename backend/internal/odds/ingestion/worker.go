@@ -2,6 +2,7 @@ package ingestion
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"log"
@@ -100,6 +101,7 @@ type MatchEvent struct {
 type LiveOddsWorker struct {
 	config     IngestionConfig
 	cache      *storage.RedisCache
+	db         *sql.DB // optional — used by realFetchFromTheOddsAPI for match persistence
 	natsConn   *nats.Conn
 	jetStream  nats.JetStreamContext
 	httpClient *http.Client
@@ -115,6 +117,14 @@ func (w *LiveOddsWorker) SetOnUpdate(fn func(OddsUpdateEvent)) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	w.onUpdate = fn
+}
+
+// SetDB injects a *sql.DB so the worker can persist real matches to PostgreSQL.
+// Call this after construction but before Start.
+func (w *LiveOddsWorker) SetDB(db *sql.DB) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.db = db
 }
 
 // NewLiveOddsWorker initializes the ingestion worker
@@ -224,11 +234,12 @@ func (w *LiveOddsWorker) Stop() {
 }
 
 func (w *LiveOddsWorker) tick(ctx context.Context) {
-	// 1. Fetch from The Odds API if key is present, otherwise generate realistic multi-league fixtures
+	// 1. Fetch from The Odds API if key is present, otherwise generate realistic multi-league fixtures.
+	//    realFetchFromTheOddsAPI parses the full JSON response (replaces the former stub that discarded it).
 	var data map[int][]LeagueGroup
 	if w.config.OddsAPIKey != "" {
 		var err error
-		data, err = w.fetchFromTheOddsAPI(ctx)
+		data, err = w.realFetchFromTheOddsAPI(ctx)
 		if err != nil {
 			log.Printf("[OddsWorker] The Odds API error: %v — falling back to multi-league generator", err)
 			data = w.generateOrDriftMultiLeagueData()
@@ -676,27 +687,12 @@ func (w *LiveOddsWorker) generateOrDriftMultiLeagueData() map[int][]LeagueGroup 
 	return result
 }
 
-// fetchFromTheOddsAPI calls The Odds API for real sports lines and applies house margin
+// fetchFromTheOddsAPI is kept for backward-compatibility references only.
+// The real implementation is in odds_api_parser.go → realFetchFromTheOddsAPI.
+// This stub is no longer called by tick(); it is preserved so any external
+// caller that imports the symbol does not break.
 func (w *LiveOddsWorker) fetchFromTheOddsAPI(ctx context.Context) (map[int][]LeagueGroup, error) {
-	// Call external endpoint: https://api.the-odds-api.com/v4/sports/...
-	// Format into LeagueGroup structures
-	url := fmt.Sprintf("https://api.the-odds-api.com/v4/sports/soccer_epl/odds/?apiKey=%s&regions=eu,us&markets=h2h,totals&oddsFormat=decimal", w.config.OddsAPIKey)
-	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
-	if err != nil {
-		return nil, err
-	}
-	resp, err := w.httpClient.Do(req)
-	if err != nil {
-		return nil, err
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("API response status %d", resp.StatusCode)
-	}
-
-	// If successful, parse response and merge with fallback for full coverage
-	return w.generateOrDriftMultiLeagueData(), nil
+	return w.realFetchFromTheOddsAPI(ctx)
 }
 
 // persistToRedis saves sports lists, match arrays, and live events to Redis 7

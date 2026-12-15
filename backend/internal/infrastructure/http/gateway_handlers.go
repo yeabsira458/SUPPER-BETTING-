@@ -20,6 +20,7 @@ import (
 	"github.com/betting-platform/internal/infrastructure/repository/postgres"
 	"github.com/betting-platform/internal/infrastructure/storage"
 	"github.com/betting-platform/internal/odds/ingestion"
+	"github.com/betting-platform/internal/payments"
 	"github.com/betting-platform/internal/virtualsports"
 	"github.com/google/uuid"
 	"github.com/gorilla/mux"
@@ -43,6 +44,16 @@ type GatewayConfig struct {
 	VirtualEngine *virtualsports.VirtualEngine
 	OddsWorker    *ingestion.LiveOddsWorker
 	WSHub         *WSHub
+
+	// Payment services — nil-safe; gateway degrades gracefully to admin-queue mode.
+	DepositSvc       *payments.DepositService
+	WithdrawalSvc    *payments.WithdrawalService
+	PaymentsProviders map[string]payments.Provider
+
+	// Sportsbook live-bet delay queue (nil-safe; direct execution when nil).
+	LiveBetQueue interface {
+		SubmitLive(ctx context.Context, in usecase.PlaceBetInput, eventID string) (*domain.Bet, error)
+	}
 }
 
 // GatewayHandler handles all HTTP requests for the API gateway
@@ -60,6 +71,16 @@ type GatewayHandler struct {
 	virtualEngine *virtualsports.VirtualEngine
 	oddsWorker    *ingestion.LiveOddsWorker
 	wsHub         *WSHub
+
+	// Payment services
+	depositSvc        *payments.DepositService
+	withdrawalSvc     *payments.WithdrawalService
+	paymentsProviders map[string]payments.Provider
+
+	// Live bet queue (nil-safe)
+	liveBetQueue interface {
+		SubmitLive(ctx context.Context, in usecase.PlaceBetInput, eventID string) (*domain.Bet, error)
+	}
 }
 
 var upgrader = websocket.Upgrader{
@@ -72,19 +93,23 @@ var upgrader = websocket.Upgrader{
 
 func NewGatewayHandler(cfg GatewayConfig) *GatewayHandler {
 	return &GatewayHandler{
-		db:            cfg.DB,
-		userRepo:      cfg.UserRepo,
-		walletRepo:    cfg.WalletRepo,
-		walletSvc:     cfg.WalletSvc,
-		betRepo:       cfg.BetRepo,
-		placeBetUC:    cfg.PlaceBetUC,
-		jwtSvc:        cfg.JWTService,
-		cache:         cfg.Cache,
-		gamesEngine:   cfg.GamesEngine,
-		oddsEngine:    cfg.OddsEngine,
-		virtualEngine: cfg.VirtualEngine,
-		oddsWorker:    cfg.OddsWorker,
-		wsHub:         cfg.WSHub,
+		db:                cfg.DB,
+		userRepo:          cfg.UserRepo,
+		walletRepo:        cfg.WalletRepo,
+		walletSvc:         cfg.WalletSvc,
+		betRepo:           cfg.BetRepo,
+		placeBetUC:        cfg.PlaceBetUC,
+		jwtSvc:            cfg.JWTService,
+		cache:             cfg.Cache,
+		gamesEngine:       cfg.GamesEngine,
+		oddsEngine:        cfg.OddsEngine,
+		virtualEngine:     cfg.VirtualEngine,
+		oddsWorker:        cfg.OddsWorker,
+		wsHub:             cfg.WSHub,
+		depositSvc:        cfg.DepositSvc,
+		withdrawalSvc:     cfg.WithdrawalSvc,
+		paymentsProviders: cfg.PaymentsProviders,
+		liveBetQueue:      cfg.LiveBetQueue,
 	}
 }
 
@@ -133,6 +158,7 @@ func (h *GatewayHandler) RegisterRoutes(r *mux.Router) {
 	// Crash Games (public view)
 	api.HandleFunc("/games/crash/current", h.getCurrentGameHandler).Methods("GET")
 	api.HandleFunc("/games/crash/history", h.getGameHistoryHandler).Methods("GET")
+	api.HandleFunc("/games/crash/verify/{gameId}", h.verifyCrashRoundHandler).Methods("GET")
 
 	// Protected routes (require JWT)
 	protected := api.PathPrefix("").Subrouter()
@@ -152,16 +178,28 @@ func (h *GatewayHandler) RegisterRoutes(r *mux.Router) {
 	protected.HandleFunc("/bets/{id}", h.getBetHandler).Methods("GET")
 	protected.HandleFunc("/bets/{id}/cashout", h.cashOutBetHandler).Methods("POST")
 
-	// Payment routes
-	protected.HandleFunc("/payments/deposit", h.depositHandler).Methods("POST")
-	protected.HandleFunc("/payments/mpesa/deposit", h.depositHandler).Methods("POST")
-	protected.HandleFunc("/payments/flutterwave/ng/deposit", h.depositHandler).Methods("POST")
-	protected.HandleFunc("/payments/flutterwave/gh/deposit", h.depositHandler).Methods("POST")
-	protected.HandleFunc("/payments/withdraw", h.withdrawHandler).Methods("POST")
-	protected.HandleFunc("/payments/mpesa/withdraw", h.withdrawHandler).Methods("POST")
-	protected.HandleFunc("/payments/flutterwave/ng/withdraw", h.withdrawHandler).Methods("POST")
-	protected.HandleFunc("/payments/flutterwave/gh/withdraw", h.withdrawHandler).Methods("POST")
-	api.HandleFunc("/payments/mpesa/callback", h.mpesaCallbackHandler).Methods("POST")
+	// Payment routes (Telebirr, CBE, Abyssinia, M-Pesa — Admin Approval Workflow)
+	api.HandleFunc("/payments/methods", h.getPaymentMethodsV1Handler).Methods("GET")
+	protected.HandleFunc("/payments/history", h.getUserPaymentHistoryHandler).Methods("GET")
+	protected.HandleFunc("/payments/deposit", h.submitPendingDepositHandler).Methods("POST")
+	protected.HandleFunc("/payments/mpesa/deposit", h.submitPendingDepositHandler).Methods("POST")
+	protected.HandleFunc("/payments/flutterwave/ng/deposit", h.submitPendingDepositHandler).Methods("POST")
+	protected.HandleFunc("/payments/flutterwave/gh/deposit", h.submitPendingDepositHandler).Methods("POST")
+	protected.HandleFunc("/payments/withdraw", h.submitPendingWithdrawHandler).Methods("POST")
+	protected.HandleFunc("/payments/mpesa/withdraw", h.submitPendingWithdrawHandler).Methods("POST")
+	protected.HandleFunc("/payments/flutterwave/ng/withdraw", h.submitPendingWithdrawHandler).Methods("POST")
+	protected.HandleFunc("/payments/flutterwave/gh/withdraw", h.submitPendingWithdrawHandler).Methods("POST")
+	protected.HandleFunc("/payments/admin/requests", h.adminListPaymentsHandler).Methods("GET")
+	protected.HandleFunc("/payments/admin/{id}/approve", h.adminApprovePaymentHandler).Methods("POST")
+	protected.HandleFunc("/payments/admin/{id}/reject", h.adminRejectPaymentHandler).Methods("POST")
+
+	// Provider webhook callbacks (public — authenticated by HMAC/token in handler)
+	api.HandleFunc("/payments/mpesa/callback", h.mpesaSTKCallbackHandler).Methods("POST")
+	api.HandleFunc("/payments/mpesa/b2c-result", h.mpesaB2CResultHandler).Methods("POST")
+	api.HandleFunc("/payments/mpesa/b2c-timeout", h.mpesaB2CTimeoutHandler).Methods("POST")
+	api.HandleFunc("/payments/telebirr/webhook", h.telebirrWebhookHandler).Methods("POST")
+	api.HandleFunc("/payments/cbe/webhook", h.cbeWebhookHandler).Methods("POST")
+	api.HandleFunc("/payments/flutterwave/webhook", h.flutterwaveWebhookHandler).Methods("POST")
 
 	// Games bet routes
 	protected.HandleFunc("/games/crash/bet", h.placeGameBetHandler).Methods("POST")
@@ -716,8 +754,34 @@ func (h *GatewayHandler) placeBetHandler(w http.ResponseWriter, r *http.Request)
 		CountryCode: claims.CountryCode,
 	}
 
+	// Determine if this is a live/in-play bet (any selection on a live event).
+	isLiveBet := false
+	primaryEventID := req.EventID
+	for _, sel := range selections {
+		if sel.EventID != "" {
+			primaryEventID = sel.EventID
+		}
+	}
+	if h.liveBetQueue != nil && primaryEventID != "" {
+		// Check Redis for live-event flag set by the odds worker.
+		if h.cache != nil {
+			liveKey := "live:event:" + primaryEventID
+			if v, _ := h.cache.GetString(r.Context(), liveKey); v == "1" {
+				isLiveBet = true
+			}
+		}
+	}
+
 	if h.placeBetUC != nil {
-		bet, err := h.placeBetUC.Execute(r.Context(), in)
+		var bet *domain.Bet
+		var err error
+
+		if isLiveBet && h.liveBetQueue != nil {
+			// Route through the anti-courtsiding delay queue.
+			bet, err = h.liveBetQueue.SubmitLive(r.Context(), in, primaryEventID)
+		} else {
+			bet, err = h.placeBetUC.Execute(r.Context(), in)
+		}
 		if err != nil {
 			w.WriteHeader(http.StatusBadRequest)
 			_ = json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
@@ -1251,6 +1315,37 @@ func (h *GatewayHandler) getGameHistoryHandler(w http.ResponseWriter, r *http.Re
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write([]byte(`{"games":[{"round":41,"crash_point":3.52},{"round":40,"crash_point":1.23}]}`))
+}
+
+// verifyCrashRoundHandler — GET /api/v1/games/crash/verify/{gameId}
+// Returns the revealed server seed, its sha256 commitment hash, the computed
+// crash point, and whether the hash and crash point are consistent.
+// Players use this to independently verify the game was not manipulated.
+func (h *GatewayHandler) verifyCrashRoundHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	gameIDStr := mux.Vars(r)["gameId"]
+	gameID, err := uuid.Parse(gameIDStr)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		_ = json.NewEncoder(w).Encode(map[string]string{"error": "invalid game id"})
+		return
+	}
+
+	if h.gamesEngine == nil {
+		w.WriteHeader(http.StatusServiceUnavailable)
+		_ = json.NewEncoder(w).Encode(map[string]string{"error": "games engine not available"})
+		return
+	}
+
+	result, err := h.gamesEngine.VerifyCrashRound(r.Context(), gameID)
+	if err != nil {
+		w.WriteHeader(http.StatusNotFound)
+		_ = json.NewEncoder(w).Encode(map[string]string{"error": "game not found: " + err.Error()})
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	_ = json.NewEncoder(w).Encode(result)
 }
 
 func (h *GatewayHandler) placeGameBetHandler(w http.ResponseWriter, r *http.Request) {
