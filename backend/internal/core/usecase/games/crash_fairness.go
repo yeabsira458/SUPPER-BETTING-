@@ -29,8 +29,11 @@ func (e *CrashGameEngine) RevealServerSeed(ctx context.Context, gameID uuid.UUID
 	if e.gameRepo == nil {
 		return
 	}
-	if err := e.gameRepo.RevealServerSeed(ctx, gameID, serverSeed); err != nil {
-		log.Printf("[CrashGame] RevealServerSeed %s: %v", gameID, err)
+	// Use the extended interface if the repository supports it.
+	if repo, ok := e.gameRepo.(GameRepositoryWithReveal); ok {
+		if err := repo.RevealServerSeed(ctx, gameID, serverSeed); err != nil {
+			log.Printf("[CrashGame] RevealServerSeed %s: %v", gameID, err)
+		}
 	}
 }
 

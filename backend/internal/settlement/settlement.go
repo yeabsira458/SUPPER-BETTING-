@@ -246,7 +246,7 @@ func (w *SettlementWorker) settleEvent(ctx context.Context, sc oddsAPIScore) err
 
 	for _, bet := range bets {
 		if err := w.settleBet(ctx, bet, sc, homeScore, awayScore); err != nil {
-			log.Printf("[Settlement] settle bet %s: %v", bet.ID, err)
+			log.Printf("[Settlement] settle bet %s: %v", bet.id, err)
 		}
 	}
 

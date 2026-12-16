@@ -724,6 +724,19 @@ func (w *LiveOddsWorker) persistToRedis(ctx context.Context, data map[int][]Leag
 
 		for _, lg := range leagues {
 			for _, ev := range lg.Events {
+				// Build the event ID string we store everywhere.
+				// Real events use the Odds API UUID string stored in EVPick;
+				// generated fixtures use the integer ID.
+				eventIDStr := ""
+				if ev.EVPick != nil {
+					if apiID, ok := ev.EVPick["odds_api_event_id"].(string); ok && apiID != "" {
+						eventIDStr = apiID
+					}
+				}
+				if eventIDStr == "" {
+					eventIDStr = strconv.Itoa(ev.ID)
+				}
+
 				if ev.TimeStatus == 1 {
 					liveMatches = append(liveMatches, map[string]any{
 						"id":     ev.ID,
@@ -734,7 +747,14 @@ func (w *LiveOddsWorker) persistToRedis(ctx context.Context, data map[int][]Leag
 						"minute": ev.Minute,
 						"odds":   ev.Odds,
 					})
+					// Write live:event:<id> = "1" so placeBetHandler can detect
+					// in-play bets and route them through the anti-courtsiding queue.
+					_ = w.cache.SetString(ctx, "live:event:"+eventIDStr, "1", ttl)
+				} else {
+					// Remove stale live flag when an event is no longer in-play.
+					_ = w.cache.SetString(ctx, "live:event:"+eventIDStr, "0", ttl)
 				}
+
 				if ev.IsEVPositive && ev.EVPick != nil {
 					evPredictions = append(evPredictions, ev.EVPick)
 				}

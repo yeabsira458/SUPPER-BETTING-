@@ -83,7 +83,12 @@ func (e *CrashGameEngine) startGameInternal() {
 	e.hub.BroadcastGameState(state)
 }
 
-// createGame creates a new game with provably fair crash point
+// createGame creates a new game with provably fair crash point.
+//
+// The server seed is generated and held in memory but stored as an empty
+// string in the DB at round start — only the sha256 commitment hash is
+// public.  After the round crashes, crashGameInternal calls RevealServerSeed
+// to write the actual seed so players can verify it.
 func (e *CrashGameEngine) createGame(roundNumber int64) *domain.Game {
 	gameID := uuid.New()
 
@@ -101,17 +106,22 @@ func (e *CrashGameEngine) createGame(roundNumber int64) *domain.Game {
 		RoundNumber:    roundNumber,
 		Status:         domain.GameStatusRunning,
 		StartedAt:      time.Now(),
-		ServerSeed:     seed,
-		ServerSeedHash: hash,
+		ServerSeed:     seed,       // kept in-memory on the struct
+		ServerSeedHash: hash,       // committed publicly in DB
 		CrashPoint:     crashPoint,
 	}
 
-	if err := e.gameRepo.Create(context.Background(), game); err != nil {
+	// Persist with an empty server_seed column so the seed is not exposed
+	// in the DB before the round ends. The in-memory game struct retains it.
+	dbRecord := *game
+	dbRecord.ServerSeed = "" // blank in DB until RevealServerSeed runs
+
+	if err := e.gameRepo.Create(context.Background(), &dbRecord); err != nil {
 		log.Printf("Failed to create game: %v", err)
 		return nil
 	}
 
-	return game
+	return game // return the in-memory copy that still has the seed
 }
 
 // crashGameInternal handles game crash in the manager goroutine

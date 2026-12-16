@@ -165,8 +165,22 @@ func main() {
 	}
 	h.RegisterRoutes(r)
 
-	// Initialize Virtual Sports Engine (90-second Poisson cycle)
-	virtualEngine := virtualsports.NewVirtualEngine(nil, nil)
+	// Initialize Virtual Sports Engine (90-second Poisson cycle).
+	// settleFn is called when each match reaches SETTLED phase; it resolves
+	// all PENDING bets on that virtual match against the final score.
+	virtualEngine := virtualsports.NewVirtualEngine(
+		func(state *virtualsports.VirtualMatchState) {
+			// Broadcast match state over WebSocket (wsHub not yet constructed here;
+			// we set the broadcast function after wsHub is built below).
+		},
+		func(match *virtualsports.VirtualMatchState) {
+			// Settle all PENDING bets whose event_id matches this virtual match.
+			if db == nil || walletSvc == nil {
+				return
+			}
+			virtualsports.SettleVirtualBets(context.Background(), db, walletSvc, taxEng, match)
+		},
+	)
 	go virtualEngine.StartLoop(ctx)
 
 	// Initialize WebSocket Hub (NATS JetStream subscriber + 100ms Crash game ticker)
