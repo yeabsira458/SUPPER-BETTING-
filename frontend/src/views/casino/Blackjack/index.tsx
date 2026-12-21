@@ -463,13 +463,19 @@ class Blackjack extends Component<PropsType, StateType> {
                             <FormattedMessage id="Sign in" />
                         </Button>
                     )}
+                    {lastResult && (
+                        <Button
+                            fullWidth
+                            variant="outlined"
+                            size="small"
+                            sx={{ mt: 1, color: '#64748B', borderColor: '#1E2A3A' }}
+                            onClick={() => this.setState({ verifyOpen: true })}
+                        >
+                            Verify Fair Seed
+                        </Button>
+                    )}
                 </Stack>
                 <Stack
-                {lastResult && (
-                    <Button fullWidth variant='outlined' size='small' sx={{ mt: 1, color: '#64748B', borderColor: '#1E2A3A' }} onClick={() => this.setState({ verifyOpen: true })}>
-                        ?? Verify Fair Seed
-                    </Button>
-                )}
                     sx={{
                         background: '#181D2D',
                         width: '100%',
@@ -534,10 +540,15 @@ class Blackjack extends Component<PropsType, StateType> {
                         </Box>
                     </Box>
                 </Stack>
+                <VerifyFairModal
+                    open={verifyOpen}
+                    onClose={() => this.setState({ verifyOpen: false })}
+                    roundId={lastResult?.round_id ?? null}
+                    serverSeedHash={lastResult?.server_seed_hash}
+                />
             </Stack>
         );
-                <VerifyFairModal open={verifyOpen} onClose={() => this.setState({ verifyOpen: false })} roundId={lastResult?.round_id ?? null} serverSeedHash={lastResult?.server_seed_hash} />
-            </Stack>
+    }
 }
 
 export default Blackjack;

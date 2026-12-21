@@ -30,8 +30,8 @@ const Diamonds = () => {
         el.style.opacity = '0';
         setTimeout(() => { el.style.display = ''; el.style.opacity = '1'; }, 10);
 
-        const down = () => gsap.to(`[data-diamonds-slot='${slot}'] img`, { duration: 0.45, y: '+=4px', rotate: 0.2 + Random(1,2)/10, ease: 'sine.out', onComplete: up });
-        const up = () => gsap.to(`[data-diamonds-slot='${slot}'] img`, { duration: 0.4, y: '-=4px', rotate: 0.1 - Random(1,2)/10, ease: 'sine.out', onComplete: down });
+        const down = (): void => { gsap.to(`[data-diamonds-slot='${slot}'] img`, { duration: 0.45, y: '+=4px', rotate: 0.2 + Random(1,2)/10, ease: 'sine.out', onComplete: up }); };
+        const up = (): void => { gsap.to(`[data-diamonds-slot='${slot}'] img`, { duration: 0.4, y: '-=4px', rotate: 0.1 - Random(1,2)/10, ease: 'sine.out', onComplete: down }); };
         up();
     };
 

@@ -335,8 +335,6 @@ class Roulette extends Component<PropsType, StateType> {
             amount: totalBet,
             bet
         })
-            amount: totalBet
-        })
             .then(({ data }) => {
                 const time = 2500;
                 this.putBallAtSlot(data.number, time);
@@ -817,10 +815,15 @@ class Roulette extends Component<PropsType, StateType> {
                         </Box>
                     </Box>
                 </Stack>
+                <VerifyFairModal
+                    open={verifyOpen}
+                    onClose={() => this.setState({ verifyOpen: false })}
+                    roundId={lastResult?.round_id ?? null}
+                    serverSeedHash={lastResult?.server_seed_hash}
+                />
             </Stack>
         );
-            <VerifyFairModal open={verifyOpen} onClose={() => this.setState({ verifyOpen: false })} roundId={lastResult?.round_id ?? null} serverSeedHash={lastResult?.server_seed_hash} />
-        );
+    }
 }
 
 export default Roulette;

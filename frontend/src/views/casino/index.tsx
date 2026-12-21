@@ -88,7 +88,7 @@ const CasinoPage = () => {
                             </Box>
                             {/* Game name bar */}
                             <Box sx={{ position: 'absolute', bottom: 0, width: '100%', p: 0.8, background: 'rgba(0,0,0,0.6)', textAlign: 'center' }}>
-                                <Typography sx={{ fontSize: '11px', fontWeight: 600, color: '#CBD5E1', noWrap: true }}>{item.name}</Typography>
+                                <Typography noWrap sx={{ fontSize: '11px', fontWeight: 600, color: '#CBD5E1' }}>{item.name}</Typography>
                             </Box>
                         </Box>
                     ))}
