@@ -6,6 +6,7 @@ import (
 	"os"
 	"time"
 
+	"github.com/betting-platform/internal/casino"
 	"github.com/betting-platform/internal/core/usecase"
 	"github.com/betting-platform/internal/core/usecase/tax"
 	"github.com/betting-platform/internal/core/usecase/wallet"
@@ -26,7 +27,6 @@ import (
 	"github.com/betting-platform/internal/payments"
 	"github.com/betting-platform/internal/settlement"
 	"github.com/betting-platform/internal/sports"
-	"github.com/betting-platform/internal/casino"
 	"github.com/betting-platform/internal/virtualsports"
 	"github.com/gorilla/mux"
 )
@@ -121,16 +121,19 @@ func main() {
 	// ── Payment services ──────────────────────────────────────────────────────
 	paymentCfg := payments.LoadConfig()
 	var (
-		mpesaRepo *postgres.MPesaDepositRepository
-		fwRepo    *postgres.FlutterwaveDepositRepository
+		mpesaRepo         *postgres.MPesaDepositRepository
+		fwRepo            *postgres.FlutterwaveDepositRepository
+		depositSvc        *payments.DepositService
+		withdrawalSvc     *payments.WithdrawalService
+		paymentsProviders map[string]payments.Provider
 	)
-	if db != nil {
+	if db != nil && walletSvc != nil {
 		mpesaRepo = postgres.NewMPesaDepositRepository(db)
 		fwRepo = postgres.NewFlutterwaveDepositRepository(db)
+		depositSvc, withdrawalSvc, paymentsProviders = payments.BuildAll(
+			paymentCfg, db, walletSvc, mpesaRepo, fwRepo,
+		)
 	}
-	depositSvc, withdrawalSvc, paymentsProviders := payments.BuildAll(
-		paymentCfg, db, walletSvc, mpesaRepo, fwRepo,
-	)
 
 	jwtSecret := cfg.JWT.Secret
 	if jwtSecret == "" {
