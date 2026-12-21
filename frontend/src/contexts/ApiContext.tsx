@@ -177,8 +177,13 @@ export const APIProvider = ({ children }: { children: React.ReactElement }) => {
     };
 
     const getCasinoHistory = async (type: number, perPage: number) => {
-        const res = await axios.post('api/v2/games/history', { type, perPage, userId });
-        return res;
+        try {
+            const url = type === 0 ? '/api/v1/games/history/me' : '/api/v1/games/history';
+            const res = await axios.get(url);
+            return res;
+        } catch (e) {
+            return axios.post('api/v2/games/history', { type, perPage, userId });
+        }
     };
 
     const uploadFile = async (data: FormData) => {

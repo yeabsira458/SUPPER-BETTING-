@@ -26,6 +26,7 @@ import (
 	"github.com/betting-platform/internal/payments"
 	"github.com/betting-platform/internal/settlement"
 	"github.com/betting-platform/internal/sports"
+	"github.com/betting-platform/internal/casino"
 	"github.com/betting-platform/internal/virtualsports"
 	"github.com/gorilla/mux"
 )
@@ -206,6 +207,12 @@ func main() {
 	oddsWorker.Start(ctx)
 	defer oddsWorker.Stop()
 
+	// ── Casino game engine ────────────────────────────────────────────────────
+	var casinoEngine *casino.Engine
+	if db != nil && walletSvc != nil {
+		casinoEngine = casino.New(db, walletSvc)
+	}
+
 	// ── Settlement worker ────────────────────────────────────────────────────
 	settlementCfg := settlement.DefaultConfig(os.Getenv("ODDS_API_KEY"), cfg.Tenant.DefaultCountry)
 	settlementWorker := settlement.NewSettlementWorker(settlementCfg, db, walletSvc, taxEng, redisCache)
@@ -236,6 +243,7 @@ func main() {
 		DepositSvc:        depositSvc,
 		WithdrawalSvc:     withdrawalSvc,
 		PaymentsProviders: paymentsProviders,
+		CasinoEngine:      casinoEngine,
 		LiveBetQueue:      liveBetQueue,
 	})
 	gatewayHandler.RegisterRoutes(r)

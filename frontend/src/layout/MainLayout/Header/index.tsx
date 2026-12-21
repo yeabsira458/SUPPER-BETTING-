@@ -134,7 +134,7 @@ const Header = () => {
             id: 'casino',
             label: 'LIVE CASINO',
             icon: <IconDice size="16px" />,
-            path: '/sports'
+            path: '/casino'
         },
         {
             id: 'tvgames',

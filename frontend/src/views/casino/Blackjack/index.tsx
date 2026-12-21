@@ -18,6 +18,7 @@ import Card from './Card';
 import Deal from './Deal';
 import Player from './Player';
 import { deck, PropsType } from './Model';
+import VerifyFairModal from 'ui-component/VerifyFairModal';
 
 interface StateType {
     insurance: boolean;
@@ -25,6 +26,8 @@ interface StateType {
     isStart: boolean;
     isSplitB: boolean;
     isDouble: boolean;
+    lastResult: any;
+    verifyOpen: boolean;
     gameData: any;
     auth: any;
     currency: any;
@@ -52,6 +55,8 @@ class Blackjack extends Component<PropsType, StateType> {
             isStart: false,
             isSplitB: false,
             isDouble: false,
+            lastResult: null,
+            verifyOpen: false,
             gameData: {},
             auth: {},
             currency: {
@@ -222,7 +227,7 @@ class Blackjack extends Component<PropsType, StateType> {
         const { amount, auth, gameData } = this.state;
         if (params.type === 'info') {
             this.splitted = false;
-            Axios.post('api/v2/games/turn', {
+            Axios.post('/api/v1/games/blackjack/play', {
                 userId: auth.user?._id,
                 currency: auth.currency?._id,
                 gameId: 'blackjack',
@@ -230,14 +235,14 @@ class Blackjack extends Component<PropsType, StateType> {
                 type: params.type
             })
                 .then((res) => {
-                    this.setState({ gameData: res.data });
+                    this.setState({ gameData: res.data, lastResult: res.data });
                     callback(res.data);
                 })
                 .catch(() => {
                     this.setState({ isStart: false });
                 });
         } else if (params.type === 'stand') {
-            Axios.post('api/v2/games/turn', {
+            Axios.post('/api/v1/games/blackjack/play', {
                 userId: auth.user._id,
                 betId: gameData._id,
                 gameId: 'blackjack',
@@ -262,7 +267,7 @@ class Blackjack extends Component<PropsType, StateType> {
                 callback(res.data);
             });
         } else if (params.type === 'hit' || params.type === 'double' || params.type === 'split') {
-            Axios.post('api/v2/games/turn', {
+            Axios.post('/api/v1/games/blackjack/play', {
                 userId: auth.user._id,
                 betId: gameData._id,
                 gameId: 'blackjack',
@@ -272,7 +277,7 @@ class Blackjack extends Component<PropsType, StateType> {
                 callback(res.data);
             });
         } else if (params.type === 'insurance') {
-            Axios.post('api/v2/games/turn', {
+            Axios.post('/api/v1/games/blackjack/play', {
                 userId: auth.user._id,
                 betId: gameData._id,
                 gameId: 'blackjack',
@@ -327,7 +332,7 @@ class Blackjack extends Component<PropsType, StateType> {
     };
 
     render() {
-        const { amount, currency, isRender, isStart, isDouble, isSplitB, auth, insurance } = this.state;
+        const { amount, currency, isRender, isStart, isDouble, isSplitB, auth, insurance, lastResult, verifyOpen } = this.state;
         return (
             <Stack className="game-container game-blackjacks" direction="row">
                 <Stack sx={{ boxShadow: config.boxShadow, p: 2, width: '300px' }}>
@@ -460,6 +465,11 @@ class Blackjack extends Component<PropsType, StateType> {
                     )}
                 </Stack>
                 <Stack
+                {lastResult && (
+                    <Button fullWidth variant='outlined' size='small' sx={{ mt: 1, color: '#64748B', borderColor: '#1E2A3A' }} onClick={() => this.setState({ verifyOpen: true })}>
+                        ?? Verify Fair Seed
+                    </Button>
+                )}
                     sx={{
                         background: '#181D2D',
                         width: '100%',
@@ -526,7 +536,8 @@ class Blackjack extends Component<PropsType, StateType> {
                 </Stack>
             </Stack>
         );
-    }
+                <VerifyFairModal open={verifyOpen} onClose={() => this.setState({ verifyOpen: false })} roundId={lastResult?.round_id ?? null} serverSeedHash={lastResult?.server_seed_hash} />
+            </Stack>
 }
 
 export default Blackjack;

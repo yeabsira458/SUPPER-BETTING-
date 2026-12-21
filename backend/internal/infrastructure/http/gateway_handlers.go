@@ -21,6 +21,7 @@ import (
 	"github.com/betting-platform/internal/infrastructure/repository/postgres"
 	"github.com/betting-platform/internal/infrastructure/storage"
 	"github.com/betting-platform/internal/odds/ingestion"
+	"github.com/betting-platform/internal/casino"
 	"github.com/betting-platform/internal/payments"
 	"github.com/betting-platform/internal/virtualsports"
 	"github.com/google/uuid"
@@ -51,6 +52,9 @@ type GatewayConfig struct {
 	WithdrawalSvc    *payments.WithdrawalService
 	PaymentsProviders map[string]payments.Provider
 
+	// Casino game engine (nil-safe).
+	CasinoEngine *casino.Engine
+
 	// Sportsbook live-bet delay queue (nil-safe; direct execution when nil).
 	LiveBetQueue interface {
 		SubmitLive(ctx context.Context, in usecase.PlaceBetInput, eventID string) (*domain.Bet, error)
@@ -77,6 +81,9 @@ type GatewayHandler struct {
 	depositSvc        *payments.DepositService
 	withdrawalSvc     *payments.WithdrawalService
 	paymentsProviders map[string]payments.Provider
+
+	// Casino engine
+	casinoEngine *casino.Engine
 
 	// Live bet queue (nil-safe)
 	liveBetQueue interface {
@@ -110,6 +117,7 @@ func NewGatewayHandler(cfg GatewayConfig) *GatewayHandler {
 		depositSvc:        cfg.DepositSvc,
 		withdrawalSvc:     cfg.WithdrawalSvc,
 		paymentsProviders: cfg.PaymentsProviders,
+		casinoEngine:      cfg.CasinoEngine,
 		liveBetQueue:      cfg.LiveBetQueue,
 	}
 }
@@ -211,6 +219,9 @@ func (h *GatewayHandler) RegisterRoutes(r *mux.Router) {
 	}
 	r.HandleFunc("/ws/games/{gameId}", h.handleWebSocket)
 	r.HandleFunc("/ws/games", h.handleWebSocket)
+
+	// Casino game suite (all 9 games)
+	h.RegisterCasinoRoutes(r)
 }
 
 func (h *GatewayHandler) healthCheckHandler(w http.ResponseWriter, r *http.Request) {
